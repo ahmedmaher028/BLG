@@ -1,0 +1,11 @@
+# Database credentials
+
+/config/database.php
+
+ 
+
+# Uploaded files
+
+/uploads/posts/*
+
+!/uploads/posts/.gitkeep
