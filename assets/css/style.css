@@ -1,0 +1,682 @@
+/* =========================
+
+   GENERAL
+
+========================= */
+
+ 
+
+* {
+
+    0;
+
+    padding: 0;
+
+    box-sizing: border-box;
+
+}
+
+ 
+
+body {
+
+    'Segoe UI', Arial, sans-serif;
+
+    background: #eef2ed;
+
+    color: #34483b;
+
+}
+
+ 
+
+/* =========================
+
+   NAVBAR
+
+========================= */
+
+ 
+
+.navbar {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    padding: 22px 8%;
+
+    background: #ffffff;
+
+    border-bottom: 1px solid #e1e8df;
+
+}
+
+ 
+
+.logo {
+
+    font-size: 27px;
+
+    font-weight: 800;
+
+    color: #34483b;
+
+    text-decoration: none;
+
+}
+
+ 
+
+.logo span {
+
+    color: #789582;
+
+}
+
+ 
+
+.nav-links {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 25px;
+
+}
+
+ 
+
+.nav-links a {
+
+    color: #526558;
+
+    text-decoration: none;
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    transition: 0.3s;
+
+}
+
+ 
+
+.nav-links a:hover {
+
+    color: #789582;
+
+}
+
+ 
+
+.nav-user {
+
+    color: #718f7b;
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+}
+
+ 
+
+.register-btn,
+
+.logout-btn {
+
+    background: #718f7b;
+
+    color: white !important;
+
+    padding: 11px 20px;
+
+    border-radius: 8px;
+
+}
+
+ 
+
+.register-btn:hover,
+
+.logout-btn:hover {
+
+    background: #5e7c68;
+
+}
+
+ 
+
+/* =========================
+
+   HERO SECTION
+
+========================= */
+
+ 
+
+.hero {
+
+    min-height: 520px;
+
+    padding: 80px 10%;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 50px;
+
+}
+
+ 
+
+.hero-content {
+
+    max-width: 600px;
+
+}
+
+ 
+
+.welcome-label {
+
+    display: inline-block;
+
+    color: #718f7b;
+
+    background: #dfe9df;
+
+    padding: 9px 15px;
+
+    border-radius: 20px;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    letter-spacing: 1.5px;
+
+    25px;
+
+}
+
+ 
+
+.hero h1 {
+
+    font-size: clamp(36px, 5vw, 55px);
+
+    1.2;
+
+    color: #34483b;
+
+    22px;
+
+}
+
+ 
+
+.hero h1 span {
+
+    color: #789582;
+
+}
+
+ 
+
+.hero-content > p {
+
+    color: #7b887e;
+
+    font-size: 16px;
+
+    1.8;
+
+    max-width: 500px;
+
+    30px;
+
+}
+
+ 
+
+/* =========================
+
+   HERO BUTTONS
+
+========================= */
+
+ 
+
+.hero-buttons {
+
+    display: flex;
+
+    flex-wrap: wrap;
+
+    gap: 15px;
+
+}
+
+ 
+
+.primary-btn,
+
+.secondary-btn {
+
+    display: inline-block;
+
+    padding: 14px 24px;
+
+    border-radius: 9px;
+
+    text-decoration: none;
+
+    font-weight: 600;
+
+    transition: 0.3s;
+
+}
+
+ 
+
+.primary-btn {
+
+    background: #718f7b;
+
+    color: white;
+
+}
+
+ 
+
+.primary-btn:hover {
+
+    background: #5e7c68;
+
+    transform: translateY(-2px);
+
+}
+
+ 
+
+.secondary-btn {
+
+    background: white;
+
+    color: #526558;
+
+    border: 1px solid #dce5da;
+
+}
+
+ 
+
+.secondary-btn:hover {
+
+    background: #e3ebe2;
+
+}
+
+ 
+
+/* =========================
+
+   DECORATIVE CARD
+
+========================= */
+
+ 
+
+.hero-decoration {
+
+    width: 350px;
+
+    height: 280px;
+
+    background: #dce8dc;
+
+    border-radius: 30px;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    transform: rotate(3deg);
+
+}
+
+ 
+
+.decoration-card {
+
+    background: #ffffff;
+
+    padding: 40px 30px;
+
+    border-radius: 20px;
+
+    text-align: center;
+
+    width: 85%;
+
+    box-shadow: 0 12px 30px rgba(50, 70, 55, 0.08);
+
+    transform: rotate(-3deg);
+
+}
+
+ 
+
+.decoration-icon {
+
+    display: block;
+
+    color: #8ba995;
+
+    font-size: 45px;
+
+    15px;
+
+}
+
+ 
+
+.decoration-card h2 {
+
+    font-size: 21px;
+
+    color: #45594b;
+
+    10px;
+
+}
+
+ 
+
+.decoration-card p {
+
+    color: #8a968c;
+
+    font-size: 14px;
+
+}
+
+ 
+
+/* =========================
+
+   FEATURES SECTION
+
+========================= */
+
+ 
+
+.features {
+
+    padding: 65px 8%;
+
+    background: #ffffff;
+
+}
+
+ 
+
+.section-heading {
+
+    text-align: center;
+
+    45px;
+
+}
+
+ 
+
+.section-heading span {
+
+    color: #789582;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    letter-spacing: 2px;
+
+}
+
+ 
+
+.section-heading h2 {
+
+    font-size: 30px;
+
+    color: #34483b;
+
+    12px 0;
+
+}
+
+ 
+
+.section-heading p {
+
+    color: #89958b;
+
+    font-size: 15px;
+
+}
+
+ 
+
+.feature-grid {
+
+    display: grid;
+
+    grid-template-columns: repeat(3, 1fr);
+
+    gap: 25px;
+
+}
+
+ 
+
+.feature-card {
+
+    padding: 30px;
+
+    background: #f7f9f6;
+
+    border: 1px solid #e5ebe3;
+
+    border-radius: 15px;
+
+    transition: 0.3s;
+
+}
+
+ 
+
+.feature-card:hover {
+
+    transform: translateY(-5px);
+
+    box-shadow: 0 10px 25px rgba(50, 70, 55, 0.07);
+
+}
+
+ 
+
+.feature-icon {
+
+    font-size: 30px;
+
+    color: #789582;
+
+    18px;
+
+}
+
+ 
+
+.feature-card h3 {
+
+    font-size: 18px;
+
+    12px;
+
+    color: #45594b;
+
+}
+
+ 
+
+.feature-card p {
+
+    color: #849087;
+
+    1.7;
+
+    font-size: 14px;
+
+}
+
+ 
+
+/* =========================
+
+   FOOTER
+
+========================= */
+
+ 
+
+footer {
+
+    text-align: center;
+
+    padding: 25px 15px;
+
+    color: #89958b;
+
+    font-size: 13px;
+
+}
+
+ 
+
+/* =========================
+
+   RESPONSIVE DESIGN
+
+========================= */
+
+ 
+
+@media (max-width: 800px) {
+
+ 
+
+    .navbar {
+
+        padding: 20px 5%;
+
+        flex-wrap: wrap;
+
+        gap: 20px;
+
+    }
+
+ 
+
+    .nav-links {
+
+        gap: 15px;
+
+        flex-wrap: wrap;
+
+    }
+
+ 
+
+    .hero {
+
+        flex-direction: column;
+
+        align-items: flex-start;
+
+        padding: 65px 7%;
+
+    }
+
+ 
+
+    .hero-decoration {
+
+        width: 100%;
+
+        max-width: 400px;
+
+        align-self: center;
+
+    }
+
+ 
+
+    .feature-grid {
+
+        grid-template-columns: 1fr;
+
+    }
+
+}
+
+ 
+
+@media (max-width: 480px) {
+
+ 
+
+    .navbar {
+
+        flex-direction: column;
+
+        align-items: flex-start;
+
+    }
+
+ 
+
+    .nav-links {
+
+        gap: 13px;
+
+    }
+
+ 
+
+    .hero h1 {
+
+        font-size: 36px;
+
+    }
+
+ 
+
+    .hero-decoration {
+
+        height: 240px;
+
+    }
+
+}
+

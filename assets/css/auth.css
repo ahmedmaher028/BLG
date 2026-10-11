@@ -1,0 +1,265 @@
+/* Reset */
+
+* {
+
+    0;
+
+    padding: 0;
+
+    box-sizing: border-box;
+
+}
+
+ 
+
+/* Page background */
+
+body {
+
+    'Segoe UI', Arial, sans-serif;
+
+    background: #eef2ed;
+
+    min-height: 100vh;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    padding: 30px 15px;
+
+}
+
+ 
+
+/* Registration card */
+
+.auth-container {
+
+    width: 100%;
+
+    max-width: 430px;
+
+    padding: 40px 35px;
+
+    background: #ffffff;
+
+    border: 1px solid #e1e8df;
+
+    border-radius: 18px;
+
+    box-shadow: 0 10px 35px rgba(50, 70, 55, 0.08);
+
+}
+
+ 
+
+/* Heading */
+
+.auth-container h1 {
+
+    color: #34483b;
+
+    font-size: 29px;
+
+    text-align: center;
+
+    10px;
+
+}
+
+ 
+
+.auth-container > p {
+
+    color: #7b887e;
+
+    text-align: center;
+
+    28px;
+
+    font-size: 14px;
+
+}
+
+ 
+
+/* Labels */
+
+label {
+
+    display: block;
+
+    color: #45594b;
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    8px;
+
+}
+
+ 
+
+/* Input fields */
+
+input {
+
+    width: 100%;
+
+    padding: 14px 15px;
+
+    20px;
+
+    background: #f7f9f6;
+
+    border: 1px solid #dce5da;
+
+    border-radius: 9px;
+
+    color: #34483b;
+
+    font-size: 15px;
+
+    outline: none;
+
+    transition: 0.25s ease;
+
+}
+
+ 
+
+/* Placeholder */
+
+input::placeholder {
+
+    color: #a0aaa1;
+
+}
+
+ 
+
+/* Input focus */
+
+input:focus {
+
+    border-color: #8ba995;
+
+    background: #ffffff;
+
+    box-shadow: 0 0 0 3px rgba(139, 169, 149, 0.15);
+
+}
+
+ 
+
+/* Button */
+
+button {
+
+    width: 100%;
+
+    padding: 14px;
+
+    5px;
+
+    border: none;
+
+    border-radius: 9px;
+
+    background: #718f7b;
+
+    color: #ffffff;
+
+    font-size: 16px;
+
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: 0.25s ease;
+
+}
+
+ 
+
+button:hover {
+
+    background: #5e7c68;
+
+    transform: translateY(-1px);
+
+}
+
+ 
+
+/* Error message */
+
+.error {
+
+    color: #a34343 !important;
+
+    background: #fbefed;
+
+    border: 1px solid #f0d6d2;
+
+    padding: 12px;
+
+    border-radius: 8px;
+
+    20px;
+
+    text-align: center;
+
+}
+
+ 
+
+/* Links */
+
+.auth-container a {
+
+    color: #64836e;
+
+    font-weight: 600;
+
+    text-decoration: none;
+
+    transition: 0.2s;
+
+}
+
+ 
+
+.auth-container a:hover {
+
+    color: #405f4a;
+
+    text-decoration: underline;
+
+}
+
+ 
+
+/* Responsive */
+
+@media (max-width: 480px) {
+
+    .auth-container {
+
+        padding: 30px 22px;
+
+    }
+
+ 
+
+    .auth-container h1 {
+
+        font-size: 25px;
+
+    }
+
+}
