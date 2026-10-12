@@ -8,16 +8,22 @@ require_login();
 
 $error = '';
 
-// Get categories
+// Get all categories
 $sql = "SELECT id, name FROM categories ORDER BY name ASC";
 $stmt = $pdo->query($sql);
 $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Default form values
+// Get all tags
+$sql = "SELECT id, name FROM tags ORDER BY name ASC";
+$stmt = $pdo->query($sql);
+$tags = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Default values
 $title = '';
 $content = '';
 $categoryId = '';
 $status = 'draft';
+$selectedTags = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
@@ -26,35 +32,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $categoryId = $_POST['category_id'] ?? '';
     $status = $_POST['status'] ?? 'draft';
 
+    // Get selected tags
+    $selectedTags = $_POST['tags'] ?? [];
+
+    // Ensure $selectedTags is an array to prevent security issues and unexpected behavior
+    if (!is_array($selectedTags)) {
+        $selectedTags = [];
+    }
+
+    $selectedTags = array_unique(
+        array_map('intval', $selectedTags)
+    );
+
     // Validate title and content
     if ($title === '' || $content === '') {
-        $error = "Please enter both a title and content.";
-    } else {
+        $error = 'Title and content are required.';
+    }
 
-        $titleLength = preg_match_all('/./us', $title, $matches);
+    // Validate title length
+    $titleLength = preg_match_all('/./us', $title);
 
-        if ($titleLength === false || $titleLength > 255) {
-            $error = "The title must not exceed 255 characters.";
-        }
+    if (!$error && ($titleLength === false || $titleLength > 255)) {
+        $error = 'Title must not exceed 255 characters.';
     }
 
     // Validate status
     if (
-        $error === '' &&
+        !$error &&
         !in_array($status, ['draft', 'published', 'archived'], true)
     ) {
-        $error = "Invalid post status.";
+        $error = 'Invalid post status.';
     }
 
     // Validate category
-    if ($error === '' && $categoryId !== '') {
+    if (!$error && $categoryId !== '') {
 
         $categoryId = filter_var($categoryId, FILTER_VALIDATE_INT);
 
-        if ($categoryId === false || $categoryId < 1) {
-            $error = "Please select a valid category.";
+        if ($categoryId === false || $categoryId <= 0) {
+            $error = 'Invalid category.';
         } else {
-
             $stmt = $pdo->prepare(
                 "SELECT id FROM categories WHERE id = :id"
             );
@@ -62,50 +79,92 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute(['id' => $categoryId]);
 
             if (!$stmt->fetch()) {
-                $error = "The selected category does not exist.";
+                $error = 'Selected category does not exist.';
+            }
+        }
+    }
+
+    // Validate selected tags
+    if (!$error && !empty($selectedTags)) {
+
+        foreach ($selectedTags as $tagId) {
+            if ($tagId <= 0) {
+                $error = 'Invalid tag selected.';
+                break;
+            }
+        }
+
+        if (!$error) {
+            $placeholders = implode(
+                ',',
+                array_fill(0, count($selectedTags), '?')
+            );
+
+            $stmt = $pdo->prepare(
+                "SELECT COUNT(*) FROM tags WHERE id IN ($placeholders)"
+            );
+
+            $stmt->execute(array_values($selectedTags));
+
+            if ((int) $stmt->fetchColumn() !== count($selectedTags)) {
+                $error = 'One or more selected tags do not exist.';
             }
         }
     }
 
     // Handle featured image upload
-    
     $featuredImage = null;
 
-    if ($error == '' && !empty($_FILES['featured_image']['name'])) {
+    if (!$error && isset($_FILES['featured_image'])) {
 
-        $imageName = $_FILES['featured_image']['name'];
-        $imageSize = $_FILES['featured_image']['size'];
-        $imageTmp = $_FILES['featured_image']['tmp_name'];
+        if ($_FILES['featured_image']['error'] !== UPLOAD_ERR_NO_FILE) {
 
-        $imageExtension = strtolower(pathinfo($imageName, PATHINFO_EXTENSION));
+            if ($_FILES['featured_image']['error'] !== UPLOAD_ERR_OK) {
+                $error = 'Image upload failed.';
+            } else {
 
-        $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
+                $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
 
-        if (!in_array($imageExtension, $allowedExtensions)) {
+                $imageExtension = strtolower(
+                    pathinfo(
+                        $_FILES['featured_image']['name'],
+                        PATHINFO_EXTENSION
+                    )
+                );
 
-            $error = "Only JPG, PNG, and WEBP images are allowed.";
+                if (!in_array($imageExtension, $allowedExtensions, true)) {
+                    $error = 'Only JPG, JPEG, PNG and WEBP images are allowed.';
+                } elseif ($_FILES['featured_image']['size'] > 5 * 1024 * 1024) {
+                    $error = 'Image size must not exceed 5MB.';
+                } else {
 
-        } elseif ($imageSize > 5 * 1024 * 1024) {
+                    $uploadDirectory = '../uploads/posts/';
 
-            $error = "Image size must not exceed 5 MB.";
+                    if (!is_dir($uploadDirectory)) {
+                        mkdir($uploadDirectory, 0755, true);
+                    }
 
-        } else {
+                    $featuredImage = bin2hex(random_bytes(16))
+                        . '.' . $imageExtension;
 
-            $uniqueId = bin2hex(random_bytes(16));
+                    $uploadPath = $uploadDirectory . $featuredImage;
 
-            $featuredImage = $uniqueId . '.' . $imageExtension;
-            // Take care of file permissions to prevent silent failures when moving the uploaded file
-            move_uploaded_file(
-                $imageTmp,
-                '../uploads/posts/' . $featuredImage
-            );
+                    if (!move_uploaded_file(
+                        $_FILES['featured_image']['tmp_name'],
+                        $uploadPath
+                    )) {
+                        $error = 'Could not save the uploaded image.';
+                        $featuredImage = null;
+                    }
+                }
+            }
         }
     }
 
-    // Save post if validation succeeds
-    if ($error === '') {
+    // Save post and selected tags
+    if (!$error) {
 
-        // Generate a URL-friendly slug
+        // Generate slug
         $slug = strtolower($title);
         $slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
         $slug = trim($slug, '-');
@@ -114,209 +173,228 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $slug = 'post';
         }
 
-        // Ensure slug is unique
-        do {
+        // Add a random value to make the slug unique
+        $slug .= '-' . bin2hex(random_bytes(16));
 
-            $uniqueSuffix = bin2hex(random_bytes(16));
-            $finalSlug = $slug . '-' . $uniqueSuffix;
+        // Set published date
+        $publishedAt = ($status === 'published')
+            ? date('Y-m-d H:i:s')
+            : null;
 
-            $stmt = $pdo->prepare(
-                "SELECT id FROM posts WHERE slug = :slug"
-            );
+        // Insert post
+        $sql = "INSERT INTO posts
+                (user_id, category_id, title, slug, content,
+                 featured_image, status, published_at)
+                VALUES
+                (:user_id, :category_id, :title, :slug, :content,
+                 :featured_image, :status, :published_at)";
 
-            $stmt->execute(['slug' => $finalSlug]);
+        $stmt = $pdo->prepare($sql);
 
-        } while ($stmt->fetch());
+        $stmt->execute([
+            'user_id' => $_SESSION['user_id'],
+            'category_id' => $categoryId === '' ? null : $categoryId,
+            'title' => $title,
+            'slug' => $slug,
+            'content' => $content,
+            'featured_image' => $featuredImage,
+            'status' => $status,
+            'published_at' => $publishedAt
+        ]);
 
-        // Set publication date
-        $publishedAt = null;
+        // Get the new post ID
+        $postId = $pdo->lastInsertId();
 
-        if ($status === 'published') {
-            $publishedAt = date('Y-m-d H:i:s');
-        }
+        // Insert selected tags
+        if (!empty($selectedTags)) {
 
-        try {
-
-            $sql = "INSERT INTO posts
-                    (
-                        user_id,
-                        category_id,
-                        title,
-                        slug,
-                        content,
-                        featured_image,
-                        status,
-                        published_at
-                    )
-                    VALUES
-                    (
-                        :user_id,
-                        :category_id,
-                        :title,
-                        :slug,
-                        :content,
-                        :featured_image,
-                        :status,
-                        :published_at
-                    )";
+            $sql = "INSERT INTO post_tags (post_id, tag_id)
+                    VALUES (:post_id, :tag_id)";
 
             $stmt = $pdo->prepare($sql);
 
-            $stmt->execute([
-                'user_id' => $_SESSION['user_id'],
-                'category_id' => $categoryId === '' ? null : $categoryId,
-                'title' => $title,
-                'slug' => $finalSlug,
-                'content' => $content,
-                'featured_image' => $featuredImage,
-                'status' => $status,
-                'published_at' => $publishedAt
-            ]);
-
-            header("Location: /BLG/index.php");
-            exit;
-
-        } catch (PDOException $e) {
-
-            $error = "Could not create the post. Please try again.";
+            foreach ($selectedTags as $tagId) {
+                $stmt->execute([
+                    'post_id' => $postId,
+                    'tag_id' => $tagId
+                ]);
+            }
         }
+
+        // Redirect based on user role
+        if ($_SESSION['role'] === 'admin') {
+            header("Location: /BLG/admin/dashboard.php");
+        } else {
+            header("Location: /BLG/index.php");
+        }
+
+        exit;
     }
 }
-
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Create Post</title>
 
-    <link rel="stylesheet" href="../assets/css/posts.css">
-
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/post-create.css">
 </head>
 
 <body>
 
-    <main class="post-container">
+    <div class="post-create-container">
 
-        <div class="post-header">
+        <h1>Create New Post</h1>
 
-            <div>
-                <h1>Create a New Post</h1>
-                <p>Write and publish your blog content.</p>
-            </div>
-
-            <a href="index.php" class="back-btn">
-                Back to Posts
-            </a>
-
-        </div>
-
-        <?php if ($error !== ''): ?>
-
-            <div class="error-message">
+        <?php if ($error): ?>
+            <p class="error-message">
                 <?= htmlspecialchars($error) ?>
-            </div>
-
+            </p>
         <?php endif; ?>
 
-        <form
-            method="POST"
-            class="post-form"
-            enctype="multipart/form-data"
-        >
+        <form method="POST" enctype="multipart/form-data" class="post-form">
 
-            <label for="title">Post Title</label>
+            <div class="form-group">
+                <label for="title">Post Title</label>
 
-            <input
-                type="text"
-                id="title"
-                name="title"
-                maxlength="255"
-                value="<?= htmlspecialchars($title) ?>"
-                required
-            >
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    value="<?= htmlspecialchars($title) ?>"
+                    required
+                    maxlength="255"
+                >
+            </div>
 
-            <label for="content">Post Content</label>
+            <div class="form-group">
+                <label for="content">Content</label>
 
-            <textarea
-                id="content"
-                name="content"
-                rows="12"
-                required
-            ><?= htmlspecialchars($content) ?></textarea>
+                <textarea
+                    id="content"
+                    name="content"
+                    rows="10"
+                    required
+                ><?= htmlspecialchars($content) ?></textarea>
+            </div>
 
-            <label for="featured_image">Featured Image</label>
+            <div class="form-group">
+                <label for="featured_image">Featured Image</label>
 
-            <input
-                type="file"
-                id="featured_image"
-                name="featured_image"
-                accept="image/jpeg, image/png, image/webp"
-            >
+                <input
+                    type="file"
+                    id="featured_image"
+                    name="featured_image"
+                    accept=".jpg,.jpeg,.png,.webp"
+                >
+            </div>
 
-            <p class="image-hint">
-                Accepted formats: JPG, PNG, WEBP. Maximum size: 5 MB.
-            </p>
+            <div class="form-group">
+                <label for="category_id">Category</label>
 
-            <label for="category_id">Category</label>
+                <select id="category_id" name="category_id">
+                    <option value="">No Category</option>
 
-            <select name="category_id" id="category_id">
+                    <?php foreach ($categories as $category): ?>
+                        <option
+                            value="<?= $category['id'] ?>"
+                            <?= (string)$categoryId === (string)$category['id'] ? 'selected' : '' ?>
+                        >
+                            <?= htmlspecialchars($category['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
 
-                <option value="">No Category</option>
+                </select>
+            </div>
 
-                <?php foreach ($categories as $category): ?>
+            <div class="form-group">
+                <label>Select Tags</label>
+
+                <?php if (!empty($tags)): ?>
+
+                    <p class="tags-hint">
+                        Choose one or more tags for your post.
+                    </p>
+
+                    <div class="tag-checkboxes">
+
+                        <?php foreach ($tags as $tag): ?>
+
+                            <label class="tag-option">
+
+                                <input
+                                    type="checkbox"
+                                    name="tags[]"
+                                    value="<?= $tag['id'] ?>"
+                                    <?= in_array(
+                                        (int)$tag['id'],
+                                        $selectedTags,
+                                        true
+                                    ) ? 'checked' : '' ?>
+                                >
+
+                                <span>
+                                    <?= htmlspecialchars($tag['name']) ?>
+                                </span>
+
+                            </label>
+
+                        <?php endforeach; ?>
+
+                    </div>
+
+                <?php else: ?>
+
+                    <p class="empty-tags">
+                        No tags available. Create tags from the admin dashboard first.
+                    </p>
+
+                <?php endif; ?>
+
+            </div>
+
+            <div class="form-group">
+                <label for="status">Status</label>
+
+                <select id="status" name="status" required>
 
                     <option
-                        value="<?= $category['id'] ?>"
-                        <?= ($categoryId == $category['id']) ? 'selected' : '' ?>
+                        value="draft"
+                        <?= $status === 'draft' ? 'selected' : '' ?>
                     >
-                        <?= htmlspecialchars($category['name']) ?>
+                        Draft
                     </option>
 
-                <?php endforeach; ?>
+                    <option
+                        value="published"
+                        <?= $status === 'published' ? 'selected' : '' ?>
+                    >
+                        Published
+                    </option>
 
-            </select>
+                    <option
+                        value="archived"
+                        <?= $status === 'archived' ? 'selected' : '' ?>
+                    >
+                        Archived
+                    </option>
 
-            <label for="status">Post Status</label>
+                </select>
+            </div>
 
-            <select name="status" id="status">
-
-                <option
-                    value="draft"
-                    <?= $status === 'draft' ? 'selected' : '' ?>
-                >
-                    Draft
-                </option>
-
-                <option
-                    value="published"
-                    <?= $status === 'published' ? 'selected' : '' ?>
-                >
-                    Published
-                </option>
-
-                <option
-                    value="archived"
-                    <?= $status === 'archived' ? 'selected' : '' ?>
-                >
-                    Archived
-                </option>
-
-            </select>
-
-            <button type="submit">
+            <button type="submit" class="submit-btn">
                 Create Post
             </button>
 
         </form>
 
-    </main>
+    </div>
 
 </body>
-
 </html>

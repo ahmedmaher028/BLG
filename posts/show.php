@@ -4,546 +4,625 @@
 require_once '../config/database.php';
 require_once '../includes/auth.php';
 
-
-// Get post slug
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 $slug = $_GET['slug'] ?? '';
 
-if ($slug === '') {
-    http_response_code(404);
-    exit("Post not found.");
+if (empty($slug)) {
+    header("Location: index.php");
+    exit;
 }
 
+// Get the post
+$stmt = $pdo->prepare("
+    SELECT
+        posts.*,
+        users.username,
+        categories.name AS category_name
+    FROM posts
+    JOIN users ON posts.user_id = users.id
+    LEFT JOIN categories ON posts.category_id = categories.id
+    WHERE posts.slug = :slug
+    LIMIT 1
+");
 
-// Get post information
-
-$sql = "SELECT posts.*, users.username,
-               categories.name AS category_name
-        FROM posts
-        JOIN users ON posts.user_id = users.id
-        LEFT JOIN categories ON posts.category_id = categories.id
-        WHERE posts.slug = :slug";
-
-$stmt = $pdo->prepare($sql);
 $stmt->execute(['slug' => $slug]);
-
 $post = $stmt->fetch(PDO::FETCH_ASSOC);
-
-
-// Check if post exists
 
 if (!$post) {
     http_response_code(404);
     exit("Post not found.");
 }
 
-
-// Check viewing permissions
-
 $isLoggedIn = isset($_SESSION['user_id']);
+$isAdmin = $isLoggedIn && ($_SESSION['role'] ?? '') === 'admin';
+$isOwner = $isLoggedIn && (int) $_SESSION['user_id'] === (int) $post['user_id'];
 
-$isAdmin = $isLoggedIn &&
-           isset($_SESSION['role']) &&
-           $_SESSION['role'] === 'admin';
-
-$isOwner = $isLoggedIn &&
-           (int) $post['user_id'] === (int) $_SESSION['user_id'];
-
-
-// Only published posts are visible to public visitors
-
-if ($post['status'] !== 'published' && !$isAdmin && !$isOwner) {
+// Only published posts are public
+if (
+    $post['status'] !== 'published' &&
+    !$isAdmin &&
+    !$isOwner
+) {
     http_response_code(403);
     exit("You are not allowed to view this post.");
 }
 
-
-// Interaction is available only on published posts
-
 $canInteract = $post['status'] === 'published';
 
-$message = '';
-
-
-// Handle Like and Comment submissions
-
+// Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    if (!$isLoggedIn) {
+    $action = $_POST['action'] ?? '';
 
-        header("Location: ../auth/login.php");
-        exit;
+    // Like or unlike the post
+    if ($action === 'like') {
 
-    }
+        if (!$isLoggedIn) {
+            header("Location: ../auth/login.php");
+            exit;
+        }
 
-    if (!$canInteract) {
+        if (!$canInteract) {
+            exit("You cannot like this post.");
+        }
 
-        $message = "You cannot interact with an unpublished post.";
+        $likeStmt = $pdo->prepare("
+            SELECT id
+            FROM likes
+            WHERE user_id = :user_id
+            AND post_id = :post_id
+            LIMIT 1
+        ");
 
-    } else {
+        $likeStmt->execute([
+            'user_id' => $_SESSION['user_id'],
+            'post_id' => $post['id']
+        ]);
 
-        $action = $_POST['action'] ?? '';
+        $existingLike = $likeStmt->fetch(PDO::FETCH_ASSOC);
 
+        if ($existingLike) {
 
-        // Like or Unlike Post
+            $deleteLike = $pdo->prepare("
+                DELETE FROM likes
+                WHERE id = :id
+            ");
 
-        if ($action === 'like') {
+            $deleteLike->execute([
+                'id' => $existingLike['id']
+            ]);
 
-            $sql = "SELECT id FROM likes
-                    WHERE user_id = :user_id
-                    AND post_id = :post_id";
+        } else {
 
-            $stmt = $pdo->prepare($sql);
+            $insertLike = $pdo->prepare("
+                INSERT INTO likes (user_id, post_id)
+                VALUES (:user_id, :post_id)
+            ");
 
-            $stmt->execute([
+            $insertLike->execute([
                 'user_id' => $_SESSION['user_id'],
                 'post_id' => $post['id']
             ]);
-
-            $existingLike = $stmt->fetch(PDO::FETCH_ASSOC);
-
-
-            if ($existingLike) {
-
-                // Remove existing like
-
-                $sql = "DELETE FROM likes
-                        WHERE id = :id";
-
-                $stmt = $pdo->prepare($sql);
-
-                $stmt->execute(['id' => $existingLike['id']]);
-
-            } else {
-
-                // Add new like
-
-                $sql = "INSERT INTO likes (user_id, post_id)
-                        VALUES (:user_id, :post_id)";
-
-                $stmt = $pdo->prepare($sql);
-
-                $stmt->execute([
-                    'user_id' => $_SESSION['user_id'],
-                    'post_id' => $post['id']
-                ]);
-
-            }
-
-
-            header("Location: show.php?slug=" . $slug );
-            exit;
-
         }
 
-
-        // Submit Comment
-
-        elseif ($action === 'comment') {
-
-            $comment = trim($_POST['comment'] ?? '');
-
-            if ($comment === '') {
-
-                $message = "Please write a comment before submitting.";
-
-            } elseif (strlen($comment) > 65535) {
-
-                $message = "Your comment is too long.";
-
-            } else {
-
-                $sql = "INSERT INTO comments
-                        (post_id, user_id, parent_id, content, status)
-                        VALUES
-                        (:post_id, :user_id, NULL, :content, 'published')";
-
-                $stmt = $pdo->prepare($sql);
-
-                $stmt->execute([
-                    'post_id' => $post['id'],
-                    'user_id' => $_SESSION['user_id'],
-                    'content' => $comment
-                ]);
-
-                header("Location: show.php?slug=" . $slug . "#comments");
-                exit;
-
-            }
-
-        }
-
+        header("Location: show.php?slug=" . $slug);
+        exit;
     }
 
+    // Add a comment
+    if ($action === 'add_comment') {
+
+        if (!$isLoggedIn) {
+            header("Location: ../auth/login.php");
+            exit;
+        }
+
+        if (!$canInteract) {
+            exit("Comments are not available for this post.");
+        }
+
+        $content = trim($_POST['content'] ?? '');
+
+        if ($content !== '') {
+
+            $commentStmt = $pdo->prepare("
+                INSERT INTO comments
+                (post_id, user_id, parent_id, content, status)
+                VALUES
+                (:post_id, :user_id, NULL, :content, 'published')
+            ");
+
+            $commentStmt->execute([
+                'post_id' => $post['id'],
+                'user_id' => $_SESSION['user_id'],
+                'content' => $content
+            ]);
+        }
+
+        header("Location: show.php?slug=" . $slug . "#comments");
+        exit;
+    }
+
+    // Edit your own comment
+    if ($action === 'edit_comment') {
+
+        if (!$isLoggedIn) {
+            header("Location: ../auth/login.php");
+            exit;
+        }
+
+        $commentId = filter_var(
+            $_POST['comment_id'] ?? '',
+            FILTER_VALIDATE_INT
+        );
+
+        $content = trim($_POST['content'] ?? '');
+
+        if (!$commentId || $content === '') {
+            header("Location: show.php?slug=" . $slug . "#comments");
+            exit;
+        }
+
+        $updateComment = $pdo->prepare("
+            UPDATE comments
+            SET content = :content
+            WHERE id = :comment_id
+            AND post_id = :post_id
+            AND user_id = :user_id
+            AND status = 'published'
+        ");
+
+        $updateComment->execute([
+            'content' => $content,
+            'comment_id' => $commentId,
+            'post_id' => $post['id'],
+            'user_id' => $_SESSION['user_id']
+        ]);
+
+        header("Location: show.php?slug=" . $slug . "#comments");
+        exit;
+    }
+
+    // Delete your own comment
+    if ($action === 'delete_comment') {
+
+        if (!$isLoggedIn) {
+            header("Location: ../auth/login.php");
+            exit;
+        }
+
+        $commentId = filter_var(
+            $_POST['comment_id'] ?? '',
+            FILTER_VALIDATE_INT
+        );
+
+        if (!$commentId) {
+            header("Location: show.php?slug=" . $slug . "#comments");
+            exit;
+        }
+
+        $deleteComment = $pdo->prepare("
+            DELETE FROM comments
+            WHERE id = :comment_id
+            AND post_id = :post_id
+            AND user_id = :user_id
+        ");
+
+        $deleteComment->execute([
+            'comment_id' => $commentId,
+            'post_id' => $post['id'],
+            'user_id' => $_SESSION['user_id']
+        ]);
+
+        header("Location: show.php?slug=" . $slug . "#comments");
+        exit;
+    }
 }
 
-
-// Get total likes
-
-$sql = "SELECT COUNT(*) FROM likes WHERE post_id = :post_id";
-
-$stmt = $pdo->prepare($sql);
-
-$stmt->execute(['post_id' => $post['id']]);
-
-$likesCount = $stmt->fetchColumn();
-
-
-// Check whether current user liked this post
-
+// Check whether the current user liked the post
 $userLiked = false;
 
 if ($isLoggedIn) {
 
-    $sql = "SELECT id FROM likes
-            WHERE user_id = :user_id
-            AND post_id = :post_id";
+    $likeCheck = $pdo->prepare("
+        SELECT id
+        FROM likes
+        WHERE user_id = :user_id
+        AND post_id = :post_id
+        LIMIT 1
+    ");
 
-    $stmt = $pdo->prepare($sql);
-
-    $stmt->execute([
+    $likeCheck->execute([
         'user_id' => $_SESSION['user_id'],
         'post_id' => $post['id']
     ]);
 
-    $userLiked = $stmt->fetch() !== false;
-
+    $userLiked = (bool) $likeCheck->fetch(PDO::FETCH_ASSOC);
 }
 
+// Count likes
+$likesStmt = $pdo->prepare("
+    SELECT COUNT(*)
+    FROM likes
+    WHERE post_id = :post_id
+");
 
-// Get total published comments
+$likesStmt->execute(['post_id' => $post['id']]);
+$likesCount = $likesStmt->fetchColumn();
 
-$sql = "SELECT COUNT(*) FROM comments
-        WHERE post_id = :post_id
-        AND status = 'published'";
+// Count published comments
+$commentsCountStmt = $pdo->prepare("
+    SELECT COUNT(*)
+    FROM comments
+    WHERE post_id = :post_id
+    AND status = 'published'
+");
 
-$stmt = $pdo->prepare($sql);
-
-$stmt->execute(['post_id' => $post['id']]);
-
-$commentsCount = $stmt->fetchColumn();
-
+$commentsCountStmt->execute(['post_id' => $post['id']]);
+$commentsCount = $commentsCountStmt->fetchColumn();
 
 // Get published comments
+$commentsStmt = $pdo->prepare("
+    SELECT
+        comments.*,
+        users.username
+    FROM comments
+    JOIN users ON comments.user_id = users.id
+    WHERE comments.post_id = :post_id
+    AND comments.status = 'published'
+    ORDER BY comments.created_at DESC
+");
 
-$sql = "SELECT comments.*, users.username
+$commentsStmt->execute(['post_id' => $post['id']]);
+$comments = $commentsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Get tags
+$tagsStmt = $pdo->prepare("
+    SELECT tags.name, tags.slug
+    FROM tags
+    JOIN post_tags ON tags.id = post_tags.tag_id
+    WHERE post_tags.post_id = :post_id
+");
+
+$tagsStmt->execute(['post_id' => $post['id']]);
+$tags = $tagsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Check whether the user is editing a comment
+$editingCommentId = filter_var(
+    $_GET['edit_comment'] ?? '',
+    FILTER_VALIDATE_INT
+);
+
+$editingComment = null;
+
+if ($isLoggedIn && $editingCommentId) {
+
+    $editStmt = $pdo->prepare("
+        SELECT *
         FROM comments
-        JOIN users ON comments.user_id = users.id
-        WHERE comments.post_id = :post_id
-        AND comments.status = 'published'
-        ORDER BY comments.created_at DESC";
+        WHERE id = :comment_id
+        AND post_id = :post_id
+        AND user_id = :user_id
+        AND status = 'published'
+        LIMIT 1
+    ");
 
-$stmt = $pdo->prepare($sql);
+    $editStmt->execute([
+        'comment_id' => $editingCommentId,
+        'post_id' => $post['id'],
+        'user_id' => $_SESSION['user_id']
+    ]);
 
-$stmt->execute(['post_id' => $post['id']]);
+    $editingComment = $editStmt->fetch(PDO::FETCH_ASSOC);
+}
 
-$comments = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
+$pageTitle = htmlspecialchars($post['title']);
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title><?php echo htmlspecialchars($post['title']); ?> | BLG</title>
+    <title><?php echo $pageTitle; ?></title>
 
     <link rel="stylesheet" href="../assets/css/style.css">
-
     <link rel="stylesheet" href="../assets/css/post-show.css">
-
 </head>
 
 <body>
 
-<!-- Navbar -->
+<?php include '../includes/header.php'; ?>
 
+<main class="post-page">
 
-<main class="single-post-container">
+    <article class="post-container">
 
-    <!-- Back Button -->
+        <div class="post-header">
 
-    <a href="../index.php" class="back-btn">
-        &larr; Back to Home
-    </a>
+            <?php if (!empty($post['category_name'])): ?>
+                <span class="post-category">
+                    <?php echo htmlspecialchars($post['category_name']); ?>
+                </span>
+            <?php endif; ?>
 
-
-    <!-- Post -->
-
-    <article class="single-post">
-
-        <?php if (!empty($post['featured_image'])): ?>
-
-            <div class="single-post-image-wrapper">
-
-                <img
-                    src="../uploads/posts/<?php echo htmlspecialchars($post['featured_image']); ?>"
-                    alt="<?php echo htmlspecialchars($post['title']); ?>"
-                    class="single-post-image"
-                >
-
-            </div>
-
-        <?php endif; ?>
-
-
-        <div class="single-post-content">
-
-            <!-- Category -->
-
-            <div class="single-post-category">
-
-                <?php echo htmlspecialchars($post['category_name'] ?? 'Uncategorized'); ?>
-
-            </div>
-
-
-            <!-- Title -->
-
-            <h1>
+            <h1 class="post-title">
                 <?php echo htmlspecialchars($post['title']); ?>
             </h1>
 
-
-            <!-- Post Information -->
-
-            <div class="single-post-information">
-
+            <div class="post-meta">
                 <span>
                     By <?php echo htmlspecialchars($post['username']); ?>
                 </span>
 
+                <span class="meta-separator">•</span>
+
                 <span>
-                    <?php
-                    echo date(
-                        'M d, Y',
-                        strtotime($post['published_at'] ?? $post['created_at'])
-                    );
-                    ?>
+                    <?php echo date('F j, Y', strtotime($post['created_at'])); ?>
+                </span>
+            </div>
+
+        </div>
+
+        <?php if (!empty($post['featured_image'])): ?>
+            <div class="post-image-wrapper">
+                <img
+                    src="../uploads/posts/<?php echo htmlspecialchars(basename($post['featured_image'])); ?>"
+                    alt="<?php echo htmlspecialchars($post['title']); ?>"
+                    class="post-featured-image"
+                >
+            </div>
+        <?php endif; ?>
+
+        <div class="post-content">
+            <?php echo htmlspecialchars($post['content']); ?>
+        </div>
+
+        <?php if (!empty($tags)): ?>
+            <div class="post-tags">
+                <?php foreach ($tags as $tag): ?>
+                    <span class="post-tag">
+                        #<?php echo htmlspecialchars($tag['name']); ?>
+                    </span>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
+        <div class="post-engagement">
+
+            <div class="post-stats">
+                <span>
+                    <?php echo (int) $likesCount; ?>
+                    <?php echo (int) $likesCount === 1 ? 'Like' : 'Likes'; ?>
                 </span>
 
+                <span>
+                    <?php echo (int) $commentsCount; ?>
+                    <?php echo (int) $commentsCount === 1 ? 'Comment' : 'Comments'; ?>
+                </span>
             </div>
 
+            <?php if ($canInteract): ?>
 
-            <?php if ($post['status'] !== 'published'): ?>
+                <?php if ($isLoggedIn): ?>
 
-                <p class="post-status">
-                    Status: <?php echo htmlspecialchars(ucfirst($post['status'])); ?>
-                </p>
+                    <form method="POST" class="like-form">
+                        <input type="hidden" name="action" value="like">
 
-            <?php endif; ?>
+                        <button
+                            type="submit"
+                            class="like-btn <?php echo $userLiked ? 'liked' : ''; ?>"
+                        >
+                            <?php echo $userLiked ? 'Unlike' : 'Like'; ?>
+                        </button>
+                    </form>
 
+                <?php else: ?>
 
-            <!-- Full Post Content -->
-
-            <div class="single-post-text">
-
-                <?php echo nl2br(htmlspecialchars($post['content'])); ?>
-
-            </div>
-
-
-            <!-- Post Like Information -->
-
-            <div class="post-engagement">
-
-                <div class="engagement-counts">
-
-                    <span>
-                        <?php echo (int) $likesCount; ?>
-                        <?php echo $likesCount == 1 ? 'Like' : 'Likes'; ?>
-                    </span>
-
-                    <span>
-                        <?php echo (int) $commentsCount; ?>
-                        <?php echo $commentsCount == 1 ? 'Comment' : 'Comments'; ?>
-                    </span>
-
-                </div>
-
-
-                <?php if ($canInteract): ?>
-
-                    <?php if ($isLoggedIn): ?>
-
-                        <form method="POST" class="like-form">
-
-                            <input type="hidden" name="action" value="like">
-
-                            <button
-                                type="submit"
-                                class="like-btn <?php echo $userLiked ? 'liked' : ''; ?>"
-                            >
-
-                                <?php echo $userLiked ? 'Unlike Post' : 'Like Post'; ?>
-
-                            </button>
-
-                        </form>
-
-                    <?php else: ?>
-
-                        <a href="../auth/login.php" class="like-btn">
-                            Login to Like
-                        </a>
-
-                    <?php endif; ?>
+                    <a href="../auth/login.php" class="like-btn">
+                        Login to Like
+                    </a>
 
                 <?php endif; ?>
 
-            </div>
+            <?php endif; ?>
 
         </div>
 
     </article>
 
-
-    <!-- Comments Section -->
-
     <section class="comments-section" id="comments">
 
         <div class="comments-heading">
-
-            <span class="comments-label">COMMUNITY</span>
-
             <h2>Comments</h2>
 
-            <p>
-                Join the conversation and share your thoughts.
-            </p>
-
+            <span class="comments-count">
+                <?php echo (int) $commentsCount; ?>
+            </span>
         </div>
-
-
-        <!-- Error Message -->
-
-        <?php if ($message !== ''): ?>
-
-            <div class="comment-message">
-                <?php echo htmlspecialchars($message); ?>
-            </div>
-
-        <?php endif; ?>
-
-
-        <!-- Add Comment Form -->
 
         <?php if ($canInteract): ?>
 
             <?php if ($isLoggedIn): ?>
 
-                <div class="comment-form-container">
+                <form method="POST" class="comment-form">
 
-                    <h3>Leave a Comment</h3>
+                    <input type="hidden" name="action" value="add_comment">
 
-                    <form method="POST" class="comment-form">
+                    <label for="comment-content">
+                        Share your thoughts
+                    </label>
 
-                        <input type="hidden" name="action" value="comment">
+                    <textarea
+                        name="content"
+                        id="comment-content"
+                        rows="4"
+                        placeholder="Write a comment..."
+                        required
+                    ></textarea>
 
-                        <textarea
-                            name="comment"
-                            placeholder="Write your thoughts here..."
-                            rows="5"
-                            required
-                        ></textarea>
+                    <button type="submit" class="submit-comment-btn">
+                        Post Comment
+                    </button>
 
-                        <div class="comment-form-footer">
-
-                            <p>Be respectful and keep the conversation friendly.</p>
-
-                            <button type="submit" class="comment-submit-btn">
-                                Post Comment
-                            </button>
-
-                        </div>
-
-                    </form>
-
-                </div>
+                </form>
 
             <?php else: ?>
 
-                <div class="login-comment-message">
-
-                    <p>
-                        You need to log in to join the conversation.
-                    </p>
-
-                    <a href="../auth/login.php">
-                        Login to Comment
-                    </a>
-
+                <div class="login-to-comment">
+                    <p>You need to log in to leave a comment.</p>
+                    <a href="../auth/login.php">Login to Comment</a>
                 </div>
 
             <?php endif; ?>
 
         <?php endif; ?>
 
-
-        <!-- Display Comments -->
-
         <div class="comments-list">
 
-            <?php if (count($comments) > 0): ?>
+            <?php if (empty($comments)): ?>
 
-                <?php foreach ($comments as $comment): ?>
-
-                    <article class="comment-card">
-
-                        <div class="comment-avatar">
-
-                            <?php
-                            echo strtoupper(
-                                substr($comment['username'], 0, 1)
-                            );
-                            ?>
-
-                        </div>
-
-
-                        <div class="comment-content">
-
-                            <div class="comment-header">
-
-                                <h4>
-                                    <?php echo htmlspecialchars($comment['username']); ?>
-                                </h4>
-
-                                <span>
-                                    <?php
-                                    echo date(
-                                        'M d, Y',
-                                        strtotime($comment['created_at'])
-                                    );
-                                    ?>
-                                </span>
-
-                            </div>
-
-
-                            <p>
-                                <?php echo nl2br(htmlspecialchars($comment['content'])); ?>
-                            </p>
-
-                        </div>
-
-                    </article>
-
-                <?php endforeach; ?>
+                <div class="no-comments">
+                    <h3>No comments yet</h3>
+                    <p>Be the first to share your thoughts.</p>
+                </div>
 
             <?php else: ?>
 
-                <div class="no-comments">
+                <?php foreach ($comments as $comment): ?>
 
-                    <h3>No Comments Yet</h3>
+                    <?php
+                    $isCommentOwner = $isLoggedIn &&
+                        (int) $comment['user_id'] === (int) $_SESSION['user_id'];
 
-                    <p>Be the first to share your thoughts!</p>
+                    $isEditingThisComment = $editingComment &&
+                        (int) $editingComment['id'] === (int) $comment['id'];
+                    ?>
 
-                </div>
+                    <div class="comment-card">
+
+                        <div class="comment-top">
+
+                            <div class="comment-author">
+                                <div class="comment-avatar">
+                                    <?php
+                                    echo strtoupper(
+                                        substr($comment['username'], 0, 1)
+                                    );
+                                    ?>
+                                </div>
+
+                                <div>
+                                    <h3>
+                                        <?php echo htmlspecialchars($comment['username']); ?>
+                                    </h3>
+
+                                    <span class="comment-date">
+                                        <?php echo date('M j, Y · g:i A', strtotime($comment['created_at'])); ?>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <?php if ($isCommentOwner): ?>
+
+                                <div class="comment-owner-actions">
+
+                                    <a
+                                        href="show.php?slug=<?php echo $slug; ?>&edit_comment=<?php echo (int) $comment['id']; ?>#comments"
+                                        class="edit-comment-btn"
+                                    >
+                                        Edit
+                                    </a>
+
+                                    <form method="POST" class="delete-comment-form">
+                                        <input
+                                            type="hidden"
+                                            name="action"
+                                            value="delete_comment"
+                                        >
+
+                                        <input
+                                            type="hidden"
+                                            name="comment_id"
+                                            value="<?php echo (int) $comment['id']; ?>"
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="delete-comment-btn"
+                                        >
+                                            Delete
+                                        </button>
+                                    </form>
+
+                                </div>
+
+                            <?php endif; ?>
+
+                        </div>
+
+                        <?php if ($isEditingThisComment): ?>
+
+                            <form method="POST" class="edit-comment-form">
+
+                                <input
+                                    type="hidden"
+                                    name="action"
+                                    value="edit_comment"
+                                >
+
+                                <input
+                                    type="hidden"
+                                    name="comment_id"
+                                    value="<?php echo (int) $comment['id']; ?>"
+                                >
+
+                                <label for="edit-comment-<?php echo (int) $comment['id']; ?>">
+                                    Edit your comment
+                                </label>
+
+                                <textarea
+                                    name="content"
+                                    id="edit-comment-<?php echo (int) $comment['id']; ?>"
+                                    rows="4"
+                                    required
+                                ><?php echo htmlspecialchars($editingComment['content']); ?></textarea>
+
+                                <div class="edit-comment-actions">
+
+                                    <button
+                                        type="submit"
+                                        class="save-comment-btn"
+                                    >
+                                        Save Changes
+                                    </button>
+
+                                    <a
+                                        href="show.php?slug=<?php echo $slug; ?>#comments"
+                                        class="cancel-edit-btn"
+                                    >
+                                        Cancel
+                                    </a>
+
+                                </div>
+
+                            </form>
+
+                        <?php else: ?>
+
+                            <p class="comment-content">
+                                <?php echo htmlspecialchars($comment['content']); ?>
+                            </p>
+
+                        <?php endif; ?>
+
+                    </div>
+
+                <?php endforeach; ?>
 
             <?php endif; ?>
 
@@ -552,23 +631,6 @@ $comments = $stmt->fetchAll(PDO::FETCH_ASSOC);
     </section>
 
 </main>
-
-
-<!-- Footer -->
-
-<footer class="site-footer">
-
-    <div class="footer-content">
-
-        <p>
-            &copy; <?php echo date('Y'); ?>
-            BLG Blog System. All rights reserved.
-        </p>
-
-    </div>
-
-</footer>
-
 
 </body>
 </html>
