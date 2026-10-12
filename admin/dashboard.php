@@ -63,7 +63,7 @@ $username = htmlspecialchars($_SESSION['username']);
                 <p>
                     Manage blog posts and their publishing status.
                 </p>
-                <a href="../posts/index.php">View Posts <span>→</span></a>
+                <a href="posts.php">View Posts <span>→</span></a>
             </div>
 
             <div class="admin-card">
