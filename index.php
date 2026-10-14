@@ -12,7 +12,9 @@ $isLoggedIn = isset($_SESSION['user_id']);
 $username = $isLoggedIn ? $_SESSION['username'] : '';
 
 
-// Pagination settings
+// =====================================
+// Pagination Settings
+// =====================================
 
 $postsPerPage = 5;
 
@@ -23,9 +25,13 @@ if (!$page || $page < 1) {
 }
 
 
-// Count published posts
+// =====================================
+// Count Published Posts
+// =====================================
 
-$sql = "SELECT COUNT(*) FROM posts WHERE status = 'published'";
+$sql = "SELECT COUNT(*)
+        FROM posts
+        WHERE status = 'published'";
 
 $stmt = $pdo->query($sql);
 
@@ -37,21 +43,24 @@ if ($totalPages > 0 && $page > $totalPages) {
     $page = $totalPages;
 }
 
-
-// Calculate offset
-
 $offset = ($page - 1) * $postsPerPage;
 
 
-// Get published posts with category, likes and comments counts
+// =====================================
+// Get Latest Published Posts
+// =====================================
 
 $sql = "SELECT
             posts.*,
             users.username,
             categories.name AS category_name,
-            (SELECT COUNT(*) FROM likes
+
+            (SELECT COUNT(*)
+             FROM likes
              WHERE likes.post_id = posts.id) AS likes_count,
-            (SELECT COUNT(*) FROM comments
+
+            (SELECT COUNT(*)
+             FROM comments
              WHERE comments.post_id = posts.id
              AND comments.status = 'published') AS comments_count
 
@@ -77,10 +86,75 @@ $stmt->execute();
 
 $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+
+// =====================================
+// Top Users Leaderboard
+// Ranked by Published Posts
+// =====================================
+
+$sql = "SELECT
+            users.id,
+            users.username,
+            users.profile_image,
+            COUNT(posts.id) AS posts_count
+
+        FROM users
+
+        JOIN posts
+            ON users.id = posts.user_id
+            AND posts.status = 'published'
+
+        GROUP BY
+            users.id,
+            users.username,
+            users.profile_image
+
+        ORDER BY
+            posts_count DESC,
+            users.username ASC
+
+        LIMIT 5";
+
+$stmt = $pdo->query($sql);
+
+$topUsers = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+
+// =====================================
+// Top Posts Leaderboard
+// Ranked by Likes
+// =====================================
+
+$sql = "SELECT
+            posts.id,
+            posts.title,
+            posts.slug,
+            posts.user_id,
+            users.username,
+
+            (SELECT COUNT(*)
+             FROM likes
+             WHERE likes.post_id = posts.id) AS likes_count
+
+        FROM posts
+
+        JOIN users ON posts.user_id = users.id
+
+        WHERE posts.status = 'published'
+
+        ORDER BY
+            likes_count DESC,
+            posts.published_at DESC
+
+        LIMIT 5";
+
+$stmt = $pdo->query($sql);
+
+$topPosts = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
 ?>
 
 <!DOCTYPE html>
-
 <html lang="en">
 
 <head>
@@ -99,7 +173,9 @@ $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 <body>
 
-    <!-- Navbar -->
+    <!-- =====================================
+         Navbar
+    ====================================== -->
 
     <nav class="navbar">
 
@@ -117,13 +193,23 @@ $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     Hello, <?= htmlspecialchars($username) ?>
                 </span>
 
-                <a href="auth/logout.php" class="logout-btn">Logout</a>
+                <a href="profile/index.php" class="settings-btn">
+                    Settings
+                </a>
+
+                <a href="auth/logout.php" class="logout-btn">
+                    Logout
+                </a>
 
             <?php else: ?>
 
-                <a href="auth/login.php" class="login-btn">Login</a>
+                <a href="auth/login.php" class="login-btn">
+                    Login
+                </a>
 
-                <a href="auth/register.php" class="register-btn">Get Started</a>
+                <a href="auth/register.php" class="register-btn">
+                    Get Started
+                </a>
 
             <?php endif; ?>
 
@@ -132,9 +218,11 @@ $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
     </nav>
 
 
-    <!-- Welcome Section -->
-
     <main>
+
+        <!-- =====================================
+             Welcome Section
+        ====================================== -->
 
         <section class="hero">
 
@@ -163,8 +251,8 @@ $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             Explore Posts
                         </a>
 
-                        <a href="auth/logout.php" class="secondary-btn">
-                            Logout
+                        <a href="profile/index.php" class="secondary-btn">
+                            Edit Profile
                         </a>
 
                     </div>
@@ -219,7 +307,9 @@ $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
         </section>
 
 
-        <!-- Features -->
+        <!-- =====================================
+             Features
+        ====================================== -->
 
         <section class="features">
 
@@ -229,7 +319,9 @@ $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                 <h2>A space for every voice.</h2>
 
-                <p>Everything you need to express yourself and explore ideas.</p>
+                <p>
+                    Everything you need to express yourself and explore ideas.
+                </p>
 
             </div>
 
@@ -282,7 +374,231 @@ $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
         </section>
 
 
-        <!-- Latest Blog Posts -->
+        <!-- =====================================
+             Leaderboards
+        ====================================== -->
+
+        <section class="leaderboards-section">
+
+            <div class="home-section-heading">
+
+                <span>BLG COMMUNITY RANKINGS</span>
+
+                <h2>Leaderboards</h2>
+
+                <p>
+                    Discover our most active writers and most appreciated posts.
+                </p>
+
+            </div>
+
+
+            <div class="leaderboards-grid">
+
+
+                <!-- Top Users -->
+
+                <div class="leaderboard-card">
+
+                    <div class="leaderboard-heading">
+
+                        <div>
+                            <span class="leaderboard-label">COMMUNITY</span>
+
+                            <h3>Top Writers</h3>
+                        </div>
+
+                        <span class="leaderboard-icon">01</span>
+
+                    </div>
+
+
+                    <div class="leaderboard-table-wrapper">
+
+                        <table class="leaderboard-table">
+
+                            <thead>
+
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Writer</th>
+                                    <th>Posts</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <?php if (count($topUsers) > 0): ?>
+
+                                    <?php foreach ($topUsers as $index => $user): ?>
+
+                                        <tr>
+
+                                            <td>
+                                                <span class="rank-number <?= $index < 3 ? 'top-rank' : '' ?>">
+                                                    <?= $index + 1 ?>
+                                                </span>
+                                            </td>
+
+                                            <td>
+
+                                                <div class="leaderboard-user">
+
+                                                    <?php if (!empty($user['profile_image'])): ?>
+
+                                                        <img
+                                                            src="<?= htmlspecialchars($user['profile_image']) ?>"
+                                                            alt="<?= htmlspecialchars($user['username']) ?>"
+                                                            class="leaderboard-avatar"
+                                                        >
+
+                                                    <?php else: ?>
+
+                                                        <div class="leaderboard-avatar leaderboard-avatar-placeholder">
+                                                            <?= strtoupper(substr($user['username'], 0, 1)) ?>
+                                                        </div>
+
+                                                    <?php endif; ?>
+
+                                                    <span>
+                                                        <?= htmlspecialchars($user['username']) ?>
+                                                    </span>
+
+                                                </div>
+
+                                            </td>
+
+                                            <td class="leaderboard-score">
+                                                <?= (int) $user['posts_count'] ?>
+                                            </td>
+
+                                        </tr>
+
+                                    <?php endforeach; ?>
+
+                                <?php else: ?>
+
+                                    <tr>
+                                        <td colspan="3" class="leaderboard-empty">
+                                            No writers have published posts yet.
+                                        </td>
+                                    </tr>
+
+                                <?php endif; ?>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div class="leaderboard-footer">
+                        Ranked by published posts
+                    </div>
+
+                </div>
+
+
+                <!-- Top Posts -->
+
+                <div class="leaderboard-card">
+
+                    <div class="leaderboard-heading">
+
+                        <div>
+                            <span class="leaderboard-label">MOST APPRECIATED</span>
+
+                            <h3>Top Posts</h3>
+                        </div>
+
+                        <span class="leaderboard-icon">02</span>
+
+                    </div>
+
+
+                    <div class="leaderboard-table-wrapper">
+
+                        <table class="leaderboard-table">
+
+                            <thead>
+
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Post</th>
+                                    <th>Likes</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <?php if (count($topPosts) > 0): ?>
+
+                                    <?php foreach ($topPosts as $index => $post): ?>
+
+                                        <tr>
+
+                                            <td>
+                                                <span class="rank-number <?= $index < 3 ? 'top-rank' : '' ?>">
+                                                    <?= $index + 1 ?>
+                                                </span>
+                                            </td>
+
+                                            <td>
+
+                                                <div class="leaderboard-post">
+
+                                                    <a href="posts/show.php?slug=<?= urlencode($post['slug']) ?>">
+                                                        <?= htmlspecialchars($post['title']) ?>
+                                                    </a>
+
+                                                    <span>
+                                                        by <?= htmlspecialchars($post['username']) ?>
+                                                    </span>
+
+                                                </div>
+
+                                            </td>
+
+                                            <td class="leaderboard-score">
+                                                <?= (int) $post['likes_count'] ?>
+                                            </td>
+
+                                        </tr>
+
+                                    <?php endforeach; ?>
+
+                                <?php else: ?>
+
+                                    <tr>
+                                        <td colspan="3" class="leaderboard-empty">
+                                            No published posts yet.
+                                        </td>
+                                    </tr>
+
+                                <?php endif; ?>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div class="leaderboard-footer">
+                        Ranked by total likes
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+             Latest Blog Posts
+        ====================================== -->
 
         <section class="home-posts" id="latest-posts">
 
@@ -292,7 +608,9 @@ $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                 <h2>Latest Blog Posts</h2>
 
-                <p>Discover stories and ideas shared by our community.</p>
+                <p>
+                    Discover stories and ideas shared by our community.
+                </p>
 
             </div>
 
@@ -329,7 +647,7 @@ $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 </h3>
 
 
-                                <!-- Post Information -->
+                                <!-- Author and Date -->
 
                                 <div class="home-post-information">
 
@@ -360,7 +678,7 @@ $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 </div>
 
 
-                                <!-- Post Description -->
+                                <!-- Description -->
 
                                 <p class="home-post-excerpt">
 
@@ -379,7 +697,7 @@ $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 </p>
 
 
-                                <!-- Likes and Comments Counts -->
+                                <!-- Likes and Comments -->
 
                                 <div class="home-post-stats">
 
@@ -469,11 +787,15 @@ $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
     </main>
 
 
-    <!-- Footer -->
+    <!-- =====================================
+         Footer
+    ====================================== -->
 
     <footer>
 
-        <p>© <?= date('Y') ?> BLG. Made for people who love stories.</p>
+        <p>
+            © <?= date('Y') ?> BLG. Made for people who love stories.
+        </p>
 
     </footer>
 

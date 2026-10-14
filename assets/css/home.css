@@ -1,6 +1,261 @@
 
 /* =================================
-   Homepage Blog Posts
+   HOMEPAGE LEADERBOARDS
+================================= */
+
+.leaderboards-section {
+    max-width: 1100px;
+    margin: 70px auto;
+    padding: 20px;
+}
+
+.leaderboards-section .home-section-heading {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.leaderboards-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 25px;
+    align-items: stretch;
+}
+
+.leaderboard-card {
+    min-width: 0;
+    padding: 25px;
+    background: #ffffff;
+    border: 1px solid #e8eaf0;
+    border-radius: 16px;
+    box-shadow: 0 8px 25px rgba(20, 30, 60, 0.07);
+    overflow: hidden;
+}
+
+.leaderboard-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 22px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.leaderboard-label {
+    display: block;
+    margin-bottom: 7px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.leaderboard-heading h3 {
+    margin: 0;
+    color: #172033;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.leaderboard-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 43px;
+    height: 43px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: #eff4ff;
+    color: #2563eb;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.leaderboard-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.leaderboard-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.leaderboard-table thead {
+    background: #f7f8fc;
+}
+
+.leaderboard-table th {
+    padding: 13px 10px;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.leaderboard-table th:first-child,
+.leaderboard-table td:first-child {
+    width: 65px;
+}
+
+.leaderboard-table th:last-child,
+.leaderboard-table td:last-child {
+    width: 75px;
+    text-align: center;
+}
+
+.leaderboard-table td {
+    padding: 13px 10px;
+    border-bottom: 1px solid #edf0f5;
+    color: #334155;
+    font-size: 14px;
+    vertical-align: middle;
+}
+
+.leaderboard-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.leaderboard-table tbody tr {
+    transition: background 0.2s ease;
+}
+
+.leaderboard-table tbody tr:hover {
+    background: #f8faff;
+}
+
+/* Rank numbers */
+
+.rank-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.leaderboard-table tbody tr:nth-child(1) .rank-number {
+    background: #fff4d6;
+    color: #a16207;
+}
+
+.leaderboard-table tbody tr:nth-child(2) .rank-number {
+    background: #edf0f5;
+    color: #475569;
+}
+
+.leaderboard-table tbody tr:nth-child(3) .rank-number {
+    background: #fce9dc;
+    color: #9a3412;
+}
+
+/* Writers */
+
+.leaderboard-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.leaderboard-user img,
+.leaderboard-user .leaderboard-avatar {
+    display: block;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px;
+    max-width: 44px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #e8edfa;
+}
+
+.leaderboard-avatar-placeholder {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    background: #eaf0ff;
+    color: #315acb;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.leaderboard-user span {
+    overflow: hidden;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Top posts */
+
+.leaderboard-post {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.leaderboard-post a {
+    overflow: hidden;
+    color: #2563eb;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.leaderboard-post a:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
+.leaderboard-post span {
+    overflow: hidden;
+    color: #94a3b8;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Scores */
+
+.leaderboard-score {
+    color: #172033 !important;
+    font-size: 15px !important;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.leaderboard-empty {
+    padding: 25px 10px !important;
+    color: #94a3b8 !important;
+    text-align: center;
+    font-size: 13px;
+}
+
+.leaderboard-footer {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid #edf0f5;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+/* =================================
+   HOMEPAGE BLOG POSTS
 ================================= */
 
 .home-posts {
@@ -192,10 +447,17 @@
     color: #666;
 }
 
-/* Responsive Design */
+/* =================================
+   RESPONSIVE DESIGN
+================================= */
+
+@media (max-width: 800px) {
+    .leaderboards-grid {
+        grid-template-columns: 1fr;
+    }
+}
 
 @media (max-width: 700px) {
-
     .home-post-card {
         flex-direction: column;
     }
@@ -219,4 +481,41 @@
         gap: 12px;
     }
 
+    .leaderboards-section,
+    .home-posts {
+        padding: 15px;
+    }
+
+    .leaderboard-card {
+        padding: 18px 14px;
+    }
+
+    .leaderboard-table th,
+    .leaderboard-table td {
+        padding: 11px 7px;
+    }
+}
+
+@media (max-width: 380px) {
+    .leaderboard-table th:first-child,
+    .leaderboard-table td:first-child {
+        width: 48px;
+    }
+
+    .leaderboard-table th:last-child,
+    .leaderboard-table td:last-child {
+        width: 55px;
+    }
+
+    .leaderboard-user {
+        gap: 8px;
+    }
+
+    .leaderboard-user img,
+    .leaderboard-user .leaderboard-avatar {
+        width: 36px !important;
+        height: 36px !important;
+        min-width: 36px;
+        max-width: 36px;
+    }
 }
