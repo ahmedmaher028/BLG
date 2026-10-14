@@ -11,7 +11,7 @@ if (session_status() === PHP_SESSION_NONE) {
 $slug = $_GET['slug'] ?? '';
 
 if (empty($slug)) {
-    header("Location: index.php");
+    header("Location: ../index.php");
     exit;
 }
 
@@ -112,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // Add a comment
+    // Add a top-level comment
     if ($action === 'add_comment') {
 
         if (!$isLoggedIn) {
@@ -146,7 +146,68 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // Edit your own comment
+    // Reply to a comment or another reply
+    if ($action === 'add_reply') {
+
+        if (!$isLoggedIn) {
+            header("Location: ../auth/login.php");
+            exit;
+        }
+
+        if (!$canInteract) {
+            exit("Replies are not available for this post.");
+        }
+
+        $parentId = filter_var(
+            $_POST['parent_id'] ?? '',
+            FILTER_VALIDATE_INT
+        );
+
+        $content = trim($_POST['content'] ?? '');
+
+        if ($parentId && $content !== '') {
+
+            // Make sure the parent comment belongs to this post
+            // and is published.
+            $parentStmt = $pdo->prepare("
+                SELECT id
+                FROM comments
+                WHERE id = :parent_id
+                AND post_id = :post_id
+                AND status = 'published'
+                LIMIT 1
+            ");
+
+            $parentStmt->execute([
+                'parent_id' => $parentId,
+                'post_id' => $post['id']
+            ]);
+
+            $parentComment = $parentStmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($parentComment) {
+
+                $replyStmt = $pdo->prepare("
+                    INSERT INTO comments
+                    (post_id, user_id, parent_id, content, status)
+                    VALUES
+                    (:post_id, :user_id, :parent_id, :content, 'published')
+                ");
+
+                $replyStmt->execute([
+                    'post_id' => $post['id'],
+                    'user_id' => $_SESSION['user_id'],
+                    'parent_id' => $parentId,
+                    'content' => $content
+                ]);
+            }
+        }
+
+        header("Location: show.php?slug=" . $slug . "#comments");
+        exit;
+    }
+
+    // Edit your own comment or reply
     if ($action === 'edit_comment') {
 
         if (!$isLoggedIn) {
@@ -186,7 +247,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // Delete your own comment
+    // Delete your own comment or reply
     if ($action === 'delete_comment') {
 
         if (!$isLoggedIn) {
@@ -253,7 +314,7 @@ $likesStmt = $pdo->prepare("
 $likesStmt->execute(['post_id' => $post['id']]);
 $likesCount = $likesStmt->fetchColumn();
 
-// Count published comments
+// Count published comments and replies
 $commentsCountStmt = $pdo->prepare("
     SELECT COUNT(*)
     FROM comments
@@ -264,7 +325,7 @@ $commentsCountStmt = $pdo->prepare("
 $commentsCountStmt->execute(['post_id' => $post['id']]);
 $commentsCount = $commentsCountStmt->fetchColumn();
 
-// Get published comments
+// Get all published comments and replies
 $commentsStmt = $pdo->prepare("
     SELECT
         comments.*,
@@ -273,11 +334,38 @@ $commentsStmt = $pdo->prepare("
     JOIN users ON comments.user_id = users.id
     WHERE comments.post_id = :post_id
     AND comments.status = 'published'
-    ORDER BY comments.created_at DESC
+    ORDER BY comments.created_at ASC
 ");
 
 $commentsStmt->execute(['post_id' => $post['id']]);
 $comments = $commentsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Build the nested comment tree
+$commentTree = [];
+$commentsById = [];
+
+foreach ($comments as $index => $comment) {
+    $comments[$index]['replies'] = [];
+    $commentsById[$comment['id']] = $index;
+}
+
+foreach ($comments as $index => $comment) {
+
+    $parentId = $comment['parent_id'];
+
+    if (
+        $parentId !== null &&
+        isset($commentsById[$parentId])
+    ) {
+        $parentIndex = $commentsById[$parentId];
+
+        $comments[$parentIndex]['replies'][] = $index;
+
+    } else {
+        // Comments without a visible parent are top-level.
+        $commentTree[] = $index;
+    }
+}
 
 // Get tags
 $tagsStmt = $pdo->prepare("
@@ -319,7 +407,194 @@ if ($isLoggedIn && $editingCommentId) {
     $editingComment = $editStmt->fetch(PDO::FETCH_ASSOC);
 }
 
+// Display a comment and all its replies
+function renderComment(
+    $commentIndex,
+    $comments,
+    $isLoggedIn,
+    $editingComment,
+    $slug,
+    $canInteract
+) {
+    $comment = $comments[$commentIndex];
+
+    $isCommentOwner = $isLoggedIn &&
+        (int) $comment['user_id'] === (int) $_SESSION['user_id'];
+
+    $isEditingThisComment = $editingComment &&
+        (int) $editingComment['id'] === (int) $comment['id'];
+    ?>
+
+    <div class="comment-card">
+
+        <div class="comment-top">
+
+            <div class="comment-author">
+
+                <div class="comment-avatar">
+                    <?php echo strtoupper(substr($comment['username'], 0, 1)); ?>
+                </div>
+
+                <div>
+                    <h3>
+                        <?php echo htmlspecialchars($comment['username']); ?>
+                    </h3>
+
+                    <span class="comment-date">
+                        <?php echo date('M j, Y · g:i A', strtotime($comment['created_at'])); ?>
+                    </span>
+                </div>
+
+            </div>
+
+            <?php if ($isCommentOwner): ?>
+
+                <div class="comment-owner-actions">
+
+                    <a
+                        href="show.php?slug=<?php echo $slug; ?>&edit_comment=<?php echo (int) $comment['id']; ?>#comments"
+                        class="edit-comment-btn"
+                    >
+                        Edit
+                    </a>
+
+                    <form method="POST" class="delete-comment-form">
+
+                        <input type="hidden" name="action" value="delete_comment">
+
+                        <input
+                            type="hidden"
+                            name="comment_id"
+                            value="<?php echo (int) $comment['id']; ?>"
+                        >
+
+                        <button type="submit" class="delete-comment-btn">
+                            Delete
+                        </button>
+
+                    </form>
+
+                </div>
+
+            <?php endif; ?>
+
+        </div>
+
+        <?php if ($isEditingThisComment): ?>
+
+            <form method="POST" class="edit-comment-form">
+
+                <input type="hidden" name="action" value="edit_comment">
+
+                <input
+                    type="hidden"
+                    name="comment_id"
+                    value="<?php echo (int) $comment['id']; ?>"
+                >
+
+                <label for="edit-comment-<?php echo (int) $comment['id']; ?>">
+                    Edit your comment
+                </label>
+
+                <textarea
+                    name="content"
+                    id="edit-comment-<?php echo (int) $comment['id']; ?>"
+                    rows="4"
+                    required
+                ><?php echo htmlspecialchars($editingComment['content']); ?></textarea>
+
+                <div class="edit-comment-actions">
+
+                    <button type="submit" class="save-comment-btn">
+                        Save Changes
+                    </button>
+
+                    <a
+                        href="show.php?slug=<?php echo $slug; ?>#comments"
+                        class="cancel-edit-btn"
+                    >
+                        Cancel
+                    </a>
+
+                </div>
+
+            </form>
+
+        <?php else: ?>
+
+            <p class="comment-content">
+                <?php echo htmlspecialchars($comment['content']); ?>
+            </p>
+
+        <?php endif; ?>
+
+        <?php if ($canInteract): ?>
+
+            <?php if ($isLoggedIn): ?>
+
+                <form method="POST" class="reply-form">
+
+                    <input type="hidden" name="action" value="add_reply">
+
+                    <input
+                        type="hidden"
+                        name="parent_id"
+                        value="<?php echo (int) $comment['id']; ?>"
+                    >
+
+                    <textarea
+                        name="content"
+                        rows="2"
+                        placeholder="Write a reply..."
+                        required
+                    ></textarea>
+
+                    <button type="submit" class="reply-btn">
+                        Reply
+                    </button>
+
+                </form>
+
+            <?php else: ?>
+
+                <a href="../auth/login.php" class="reply-login-link">
+                    Login to reply
+                </a>
+
+            <?php endif; ?>
+
+        <?php endif; ?>
+
+        <?php if (!empty($comment['replies'])): ?>
+
+            <div class="comment-replies">
+
+                <?php foreach ($comment['replies'] as $replyIndex): ?>
+
+                    <?php
+                    renderComment(
+                        $replyIndex,
+                        $comments,
+                        $isLoggedIn,
+                        $editingComment,
+                        $slug,
+                        $canInteract
+                    );
+                    ?>
+
+                <?php endforeach; ?>
+
+            </div>
+
+        <?php endif; ?>
+
+    </div>
+
+    <?php
+}
+
 $pageTitle = htmlspecialchars($post['title']);
+
 ?>
 
 <!DOCTYPE html>
@@ -355,6 +630,7 @@ $pageTitle = htmlspecialchars($post['title']);
             </h1>
 
             <div class="post-meta">
+
                 <span>
                     By <?php echo htmlspecialchars($post['username']); ?>
                 </span>
@@ -364,18 +640,23 @@ $pageTitle = htmlspecialchars($post['title']);
                 <span>
                     <?php echo date('F j, Y', strtotime($post['created_at'])); ?>
                 </span>
+
             </div>
 
         </div>
 
         <?php if (!empty($post['featured_image'])): ?>
+
             <div class="post-image-wrapper">
+
                 <img
                     src="../uploads/posts/<?php echo htmlspecialchars(basename($post['featured_image'])); ?>"
                     alt="<?php echo htmlspecialchars($post['title']); ?>"
                     class="post-featured-image"
                 >
+
             </div>
+
         <?php endif; ?>
 
         <div class="post-content">
@@ -383,18 +664,25 @@ $pageTitle = htmlspecialchars($post['title']);
         </div>
 
         <?php if (!empty($tags)): ?>
+
             <div class="post-tags">
+
                 <?php foreach ($tags as $tag): ?>
+
                     <span class="post-tag">
                         #<?php echo htmlspecialchars($tag['name']); ?>
                     </span>
+
                 <?php endforeach; ?>
+
             </div>
+
         <?php endif; ?>
 
         <div class="post-engagement">
 
             <div class="post-stats">
+
                 <span>
                     <?php echo (int) $likesCount; ?>
                     <?php echo (int) $likesCount === 1 ? 'Like' : 'Likes'; ?>
@@ -404,6 +692,7 @@ $pageTitle = htmlspecialchars($post['title']);
                     <?php echo (int) $commentsCount; ?>
                     <?php echo (int) $commentsCount === 1 ? 'Comment' : 'Comments'; ?>
                 </span>
+
             </div>
 
             <?php if ($canInteract): ?>
@@ -411,6 +700,7 @@ $pageTitle = htmlspecialchars($post['title']);
                 <?php if ($isLoggedIn): ?>
 
                     <form method="POST" class="like-form">
+
                         <input type="hidden" name="action" value="like">
 
                         <button
@@ -419,6 +709,7 @@ $pageTitle = htmlspecialchars($post['title']);
                         >
                             <?php echo $userLiked ? 'Unlike' : 'Like'; ?>
                         </button>
+
                     </form>
 
                 <?php else: ?>
@@ -438,11 +729,13 @@ $pageTitle = htmlspecialchars($post['title']);
     <section class="comments-section" id="comments">
 
         <div class="comments-heading">
+
             <h2>Comments</h2>
 
             <span class="comments-count">
                 <?php echo (int) $commentsCount; ?>
             </span>
+
         </div>
 
         <?php if ($canInteract): ?>
@@ -484,7 +777,7 @@ $pageTitle = htmlspecialchars($post['title']);
 
         <div class="comments-list">
 
-            <?php if (empty($comments)): ?>
+            <?php if (empty($commentTree)): ?>
 
                 <div class="no-comments">
                     <h3>No comments yet</h3>
@@ -493,134 +786,18 @@ $pageTitle = htmlspecialchars($post['title']);
 
             <?php else: ?>
 
-                <?php foreach ($comments as $comment): ?>
+                <?php foreach ($commentTree as $commentIndex): ?>
 
                     <?php
-                    $isCommentOwner = $isLoggedIn &&
-                        (int) $comment['user_id'] === (int) $_SESSION['user_id'];
-
-                    $isEditingThisComment = $editingComment &&
-                        (int) $editingComment['id'] === (int) $comment['id'];
+                    renderComment(
+                        $commentIndex,
+                        $comments,
+                        $isLoggedIn,
+                        $editingComment,
+                        $slug,
+                        $canInteract
+                    );
                     ?>
-
-                    <div class="comment-card">
-
-                        <div class="comment-top">
-
-                            <div class="comment-author">
-                                <div class="comment-avatar">
-                                    <?php
-                                    echo strtoupper(
-                                        substr($comment['username'], 0, 1)
-                                    );
-                                    ?>
-                                </div>
-
-                                <div>
-                                    <h3>
-                                        <?php echo htmlspecialchars($comment['username']); ?>
-                                    </h3>
-
-                                    <span class="comment-date">
-                                        <?php echo date('M j, Y · g:i A', strtotime($comment['created_at'])); ?>
-                                    </span>
-                                </div>
-                            </div>
-
-                            <?php if ($isCommentOwner): ?>
-
-                                <div class="comment-owner-actions">
-
-                                    <a
-                                        href="show.php?slug=<?php echo $slug; ?>&edit_comment=<?php echo (int) $comment['id']; ?>#comments"
-                                        class="edit-comment-btn"
-                                    >
-                                        Edit
-                                    </a>
-
-                                    <form method="POST" class="delete-comment-form">
-                                        <input
-                                            type="hidden"
-                                            name="action"
-                                            value="delete_comment"
-                                        >
-
-                                        <input
-                                            type="hidden"
-                                            name="comment_id"
-                                            value="<?php echo (int) $comment['id']; ?>"
-                                        >
-
-                                        <button
-                                            type="submit"
-                                            class="delete-comment-btn"
-                                        >
-                                            Delete
-                                        </button>
-                                    </form>
-
-                                </div>
-
-                            <?php endif; ?>
-
-                        </div>
-
-                        <?php if ($isEditingThisComment): ?>
-
-                            <form method="POST" class="edit-comment-form">
-
-                                <input
-                                    type="hidden"
-                                    name="action"
-                                    value="edit_comment"
-                                >
-
-                                <input
-                                    type="hidden"
-                                    name="comment_id"
-                                    value="<?php echo (int) $comment['id']; ?>"
-                                >
-
-                                <label for="edit-comment-<?php echo (int) $comment['id']; ?>">
-                                    Edit your comment
-                                </label>
-
-                                <textarea
-                                    name="content"
-                                    id="edit-comment-<?php echo (int) $comment['id']; ?>"
-                                    rows="4"
-                                    required
-                                ><?php echo htmlspecialchars($editingComment['content']); ?></textarea>
-
-                                <div class="edit-comment-actions">
-
-                                    <button
-                                        type="submit"
-                                        class="save-comment-btn"
-                                    >
-                                        Save Changes
-                                    </button>
-
-                                    <a
-                                        href="show.php?slug=<?php echo $slug; ?>#comments"
-                                        class="cancel-edit-btn"
-                                    >
-                                        Cancel
-                                    </a>
-
-                                </div>
-
-                            </form>
-
-                        <?php else: ?>
-
-                            <p class="comment-content">
-                                <?php echo htmlspecialchars($comment['content']); ?>
-                            </p>
-
-                        <?php endif; ?>
-
-                    </div>
 
                 <?php endforeach; ?>
 

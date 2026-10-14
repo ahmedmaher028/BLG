@@ -54,16 +54,16 @@ $publishedComments = $pdo->query("
     <!-- Admin Navbar -->
     <nav class="admin-navbar">
 
-        <h2 class="admin-logo">BLG <span>Admin</span></h2>
+        <h2 class="admin-logo">BLG Admin</h2>
 
         <div class="navbar-links">
+
+            <a href="dashboard.php">Dashboard</a>
+
             <a href="../index.php" class="home-btn">Home Page</a>
 
-            <span class="welcome-text">
-                Welcome, <strong><?= $username ?></strong>
-            </span>
-
             <a href="../auth/logout.php" class="logout-btn">Logout</a>
+
         </div>
 
     </nav>
