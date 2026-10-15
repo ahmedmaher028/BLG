@@ -3,9 +3,13 @@
 /config/database.php
 
  
-
 # Uploaded files
 
 /uploads/posts/*
 
-!/uploads/posts/.gitkeep
+
+ # Sensitive email configuration
+/config/mail.php
+
+# Composer dependencies
+/vendor/

@@ -200,3 +200,8 @@ CREATE TABLE comments (
 
 );
 
+ALTER TABLE users
+ADD email_verification_token VARCHAR(255) DEFAULT NULL,
+ADD email_verification_expires DATETIME DEFAULT NULL,
+ADD password_reset_token VARCHAR(255) DEFAULT NULL,
+ADD password_reset_expires DATETIME DEFAULT NULL;
