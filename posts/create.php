@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Get selected tags
     $selectedTags = $_POST['tags'] ?? [];
 
-    // Ensure $selectedTags is an array to prevent security issues and unexpected behavior
+    // Ensure selected tags is an array
     if (!is_array($selectedTags)) {
         $selectedTags = [];
     }
@@ -231,170 +231,163 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 }
+
+// Shared header settings
+$pageTitle = 'Create Post';
+$basePath = '../';
+$activePage = 'posts';
+$extraStyles = ['assets/css/post-create.css'];
+
+require_once '../includes/header.php';
+
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<div class="post-create-container">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <h1>Create New Post</h1>
 
-    <title>Create Post</title>
+    <?php if ($error): ?>
+        <p class="error-message">
+            <?= htmlspecialchars($error) ?>
+        </p>
+    <?php endif; ?>
 
-    <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="stylesheet" href="../assets/css/post-create.css">
-</head>
+    <form method="POST" enctype="multipart/form-data" class="post-form">
 
-<body>
+        <div class="form-group">
+            <label for="title">Post Title</label>
 
-    <div class="post-create-container">
+            <input
+                type="text"
+                id="title"
+                name="title"
+                value="<?= htmlspecialchars($title) ?>"
+                required
+                maxlength="255"
+            >
+        </div>
 
-        <h1>Create New Post</h1>
+        <div class="form-group">
+            <label for="content">Content</label>
 
-        <?php if ($error): ?>
-            <p class="error-message">
-                <?= htmlspecialchars($error) ?>
-            </p>
-        <?php endif; ?>
+            <textarea
+                id="content"
+                name="content"
+                rows="10"
+                required
+            ><?= htmlspecialchars($content) ?></textarea>
+        </div>
 
-        <form method="POST" enctype="multipart/form-data" class="post-form">
+        <div class="form-group">
+            <label for="featured_image">Featured Image</label>
 
-            <div class="form-group">
-                <label for="title">Post Title</label>
+            <input
+                type="file"
+                id="featured_image"
+                name="featured_image"
+                accept=".jpg,.jpeg,.png,.webp"
+            >
+        </div>
 
-                <input
-                    type="text"
-                    id="title"
-                    name="title"
-                    value="<?= htmlspecialchars($title) ?>"
-                    required
-                    maxlength="255"
-                >
-            </div>
+        <div class="form-group">
+            <label for="category_id">Category</label>
 
-            <div class="form-group">
-                <label for="content">Content</label>
+            <select id="category_id" name="category_id">
+                <option value="">No Category</option>
 
-                <textarea
-                    id="content"
-                    name="content"
-                    rows="10"
-                    required
-                ><?= htmlspecialchars($content) ?></textarea>
-            </div>
+                <?php foreach ($categories as $category): ?>
+                    <option
+                        value="<?= $category['id'] ?>"
+                        <?= (string)$categoryId === (string)$category['id'] ? 'selected' : '' ?>
+                    >
+                        <?= htmlspecialchars($category['name']) ?>
+                    </option>
+                <?php endforeach; ?>
 
-            <div class="form-group">
-                <label for="featured_image">Featured Image</label>
+            </select>
+        </div>
 
-                <input
-                    type="file"
-                    id="featured_image"
-                    name="featured_image"
-                    accept=".jpg,.jpeg,.png,.webp"
-                >
-            </div>
+        <div class="form-group">
+            <label>Select Tags</label>
 
-            <div class="form-group">
-                <label for="category_id">Category</label>
+            <?php if (!empty($tags)): ?>
 
-                <select id="category_id" name="category_id">
-                    <option value="">No Category</option>
+                <p class="tags-hint">
+                    Choose one or more tags for your post.
+                </p>
 
-                    <?php foreach ($categories as $category): ?>
-                        <option
-                            value="<?= $category['id'] ?>"
-                            <?= (string)$categoryId === (string)$category['id'] ? 'selected' : '' ?>
-                        >
-                            <?= htmlspecialchars($category['name']) ?>
-                        </option>
+                <div class="tag-checkboxes">
+
+                    <?php foreach ($tags as $tag): ?>
+
+                        <label class="tag-option">
+
+                            <input
+                                type="checkbox"
+                                name="tags[]"
+                                value="<?= $tag['id'] ?>"
+                                <?= in_array(
+                                    (int)$tag['id'],
+                                    $selectedTags,
+                                    true
+                                ) ? 'checked' : '' ?>
+                            >
+
+                            <span>
+                                <?= htmlspecialchars($tag['name']) ?>
+                            </span>
+
+                        </label>
+
                     <?php endforeach; ?>
 
-                </select>
-            </div>
+                </div>
 
-            <div class="form-group">
-                <label>Select Tags</label>
+            <?php else: ?>
 
-                <?php if (!empty($tags)): ?>
+                <p class="empty-tags">
+                    No tags available. Create tags from the admin dashboard first.
+                </p>
 
-                    <p class="tags-hint">
-                        Choose one or more tags for your post.
-                    </p>
+            <?php endif; ?>
 
-                    <div class="tag-checkboxes">
+        </div>
 
-                        <?php foreach ($tags as $tag): ?>
+        <div class="form-group">
+            <label for="status">Status</label>
 
-                            <label class="tag-option">
+            <select id="status" name="status" required>
 
-                                <input
-                                    type="checkbox"
-                                    name="tags[]"
-                                    value="<?= $tag['id'] ?>"
-                                    <?= in_array(
-                                        (int)$tag['id'],
-                                        $selectedTags,
-                                        true
-                                    ) ? 'checked' : '' ?>
-                                >
+                <option
+                    value="draft"
+                    <?= $status === 'draft' ? 'selected' : '' ?>
+                >
+                    Draft
+                </option>
 
-                                <span>
-                                    <?= htmlspecialchars($tag['name']) ?>
-                                </span>
+                <option
+                    value="published"
+                    <?= $status === 'published' ? 'selected' : '' ?>
+                >
+                    Published
+                </option>
 
-                            </label>
+                <option
+                    value="archived"
+                    <?= $status === 'archived' ? 'selected' : '' ?>
+                >
+                    Archived
+                </option>
 
-                        <?php endforeach; ?>
+            </select>
+        </div>
 
-                    </div>
+        <button type="submit" class="submit-btn">
+            Create Post
+        </button>
 
-                <?php else: ?>
+    </form>
 
-                    <p class="empty-tags">
-                        No tags available. Create tags from the admin dashboard first.
-                    </p>
+</div>
 
-                <?php endif; ?>
-
-            </div>
-
-            <div class="form-group">
-                <label for="status">Status</label>
-
-                <select id="status" name="status" required>
-
-                    <option
-                        value="draft"
-                        <?= $status === 'draft' ? 'selected' : '' ?>
-                    >
-                        Draft
-                    </option>
-
-                    <option
-                        value="published"
-                        <?= $status === 'published' ? 'selected' : '' ?>
-                    >
-                        Published
-                    </option>
-
-                    <option
-                        value="archived"
-                        <?= $status === 'archived' ? 'selected' : '' ?>
-                    >
-                        Archived
-                    </option>
-
-                </select>
-            </div>
-
-            <button type="submit" class="submit-btn">
-                Create Post
-            </button>
-
-        </form>
-
-    </div>
-
-</body>
-</html>
+<?php require_once '../includes/footer.php'; ?>

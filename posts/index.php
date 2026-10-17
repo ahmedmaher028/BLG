@@ -224,72 +224,14 @@ function paginationUrl($page, $queryParams) {
     return '?' . http_build_query($queryParams);
 }
 
+$basePath = '../';
+$activePage = 'posts';
+$extraStyles = ['assets/css/posts-index.css'];
+
+require_once '../includes/header.php';
+
+
 ?>
-
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>BLG - <?= htmlspecialchars($pageTitle) ?></title>
-
-    <link rel="stylesheet" href="../assets/css/style.css">
-
-    <link rel="stylesheet" href="../assets/css/posts-index.css">
-
-</head>
-
-<body>
-
-    <!-- =====================================
-         Navbar
-    ====================================== -->
-
-    <nav class="navbar">
-
-        <a href="../index.php" class="logo">BLG<span>.</span></a>
-
-        <div class="nav-links">
-
-            <a href="../index.php">Home</a>
-
-            <a href="index.php" class="active">Posts</a>
-
-            <?php if ($isLoggedIn): ?>
-
-                <span class="nav-user">
-                    Hello, <?= htmlspecialchars($username) ?>
-                </span>
-
-                <a href="../profile/index.php" class="settings-btn">
-                    Settings
-                </a>
-
-                <a href="../auth/logout.php" class="logout-btn">
-                    Logout
-                </a>
-
-            <?php else: ?>
-
-                <a href="../auth/login.php" class="login-btn">
-                    Login
-                </a>
-
-                <a href="../auth/register.php" class="register-btn">
-                    Get Started
-                </a>
-
-            <?php endif; ?>
-
-        </div>
-
-    </nav>
-
-
     <main class="posts-page">
 
         <!-- =====================================
@@ -609,19 +551,4 @@ function paginationUrl($page, $queryParams) {
 
     </main>
 
-
-    <!-- =====================================
-         Footer
-    ====================================== -->
-
-    <footer>
-
-        <p>
-            © <?= date('Y') ?> BLG. Made for people who love stories.
-        </p>
-
-    </footer>
-
-</body>
-
-</html>
+<?php require_once 'includes/footer.php'; ?>

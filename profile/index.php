@@ -255,43 +255,16 @@ if (!empty($user['profile_image'])) {
 }
 
 $pageTitle = "Account Settings";
+$basePath = '../';
+$activePage = 'settings';
+$extraStyles = ['assets/css/posts-index.css', 'assets/css/profile.css'];
+
+require_once '../includes/header.php';
+
+
 
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title><?= htmlspecialchars($pageTitle) ?></title>
-
-    <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="stylesheet" href="../assets/css/profile.css">
-</head>
-
-<body>
-
-<nav class="navbar">
-
-    <a href="../index.php" class="logo">BLG</a>
-
-    <div class="nav-links">
-
-        <a href="../index.php">Home</a>
-        <a href="../posts/index.php">Posts</a>
-        <a href="index.php" class="active">My Profile</a>
-
-        <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
-            <a href="../admin/dashboard.php">Dashboard</a>
-        <?php endif; ?>
-
-        <a href="../auth/logout.php" class="logout-btn">Logout</a>
-
-    </div>
-
-</nav>
 
 <main class="settings-container">
 
@@ -587,11 +560,6 @@ $pageTitle = "Account Settings";
 
     </section>
 
-    <div class="settings-bottom">
-        <a href="../index.php">← Back to Home Page</a>
-    </div>
-
 </main>
 
-</body>
-</html>
+<?php require_once 'includes/footer.php'; ?>

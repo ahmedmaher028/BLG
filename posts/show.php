@@ -40,6 +40,8 @@ $isLoggedIn = isset($_SESSION['user_id']);
 $isAdmin = $isLoggedIn && ($_SESSION['role'] ?? '') === 'admin';
 $isOwner = $isLoggedIn && (int) $_SESSION['user_id'] === (int) $post['user_id'];
 
+$canManagePost = $isOwner;
+
 // Only published posts are public
 if (
     $post['status'] !== 'published' &&
@@ -593,25 +595,15 @@ function renderComment(
     <?php
 }
 
-$pageTitle = htmlspecialchars($post['title']);
+// Shared header settings
+$pageTitle = $post['title'];
+$basePath = '../';
+$activePage = 'posts';
+$extraStyles = ['assets/css/post-show.css'];
+
+require_once '../includes/header.php';
 
 ?>
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title><?php echo $pageTitle; ?></title>
-
-    <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="stylesheet" href="../assets/css/post-show.css">
-</head>
-
-<body>
-
-<?php include '../includes/header.php'; ?>
 
 <main class="post-page">
 
@@ -642,6 +634,30 @@ $pageTitle = htmlspecialchars($post['title']);
                 </span>
 
             </div>
+
+            <?php if ($canManagePost): ?>
+
+                <div class="post-owner-actions">
+
+                    <a
+                        href="edit.php?id=<?php echo (int) $post['id']; ?>"
+                        class="edit-post-btn"
+                    >
+                        Edit Post
+                    </a>
+
+                    <form
+                        action="delete.php?id=<?php echo (int) $post['id']; ?>"
+                        method="POST"
+                    >
+                        <button type="submit" class="delete-post-btn">
+                            Delete Post
+                        </button>
+                    </form>
+
+                </div>
+
+            <?php endif; ?>
 
         </div>
 
@@ -809,5 +825,4 @@ $pageTitle = htmlspecialchars($post['title']);
 
 </main>
 
-</body>
-</html>
+<?php require_once '../includes/footer.php'; ?>

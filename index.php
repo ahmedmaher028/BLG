@@ -5,10 +5,7 @@ require_once 'config/database.php';
 
 session_start();
 
-$pageTitle = "Home";
-
 $isLoggedIn = isset($_SESSION['user_id']);
-
 $username = $isLoggedIn ? $_SESSION['username'] : '';
 
 
@@ -34,7 +31,6 @@ $sql = "SELECT COUNT(*)
         WHERE status = 'published'";
 
 $stmt = $pdo->query($sql);
-
 $totalPosts = $stmt->fetchColumn();
 
 $totalPages = (int) ceil($totalPosts / $postsPerPage);
@@ -79,7 +75,6 @@ $sql = "SELECT
 $stmt = $pdo->prepare($sql);
 
 $stmt->bindValue(':limit', $postsPerPage, PDO::PARAM_INT);
-
 $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
 
 $stmt->execute();
@@ -116,7 +111,6 @@ $sql = "SELECT
         LIMIT 5";
 
 $stmt = $pdo->query($sql);
-
 $topUsers = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
@@ -149,656 +143,589 @@ $sql = "SELECT
         LIMIT 5";
 
 $stmt = $pdo->query($sql);
-
 $topPosts = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+
+// =====================================
+// Shared Header Settings
+// =====================================
+
+$pageTitle = 'Home';
+$basePath = '';
+$activePage = 'home';
+$extraStyles = ['assets/css/home.css'];
+
+require_once 'includes/header.php';
 
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
 
-<head>
-
-    <meta charset="UTF-8">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>BLG - <?= htmlspecialchars($pageTitle) ?></title>
-
-    <link rel="stylesheet" href="assets/css/style.css">
-
-    <link rel="stylesheet" href="assets/css/home.css">
-
-</head>
-
-<body>
+<main>
 
     <!-- =====================================
-         Navbar
+         Welcome Section
     ====================================== -->
 
-    <nav class="navbar">
+    <section class="hero">
 
-        <a href="index.php" class="logo">BLG<span>.</span></a>
-
-        <div class="nav-links">
-
-            <a href="index.php">Home</a>
-
-            <a href="posts/index.php">Posts</a>
+        <div class="hero-content">
 
             <?php if ($isLoggedIn): ?>
 
-                <span class="nav-user">
-                    Hello, <?= htmlspecialchars($username) ?>
-                </span>
+                <span class="welcome-label">WELCOME BACK</span>
 
-                <a href="profile/index.php" class="settings-btn">
-                    Settings
-                </a>
+                <h1>
+                    Hello,
+                    <?= htmlspecialchars($username) ?>!
+                    <br>
+                    Welcome to <span>BLG.</span>
+                </h1>
 
-                <a href="auth/logout.php" class="logout-btn">
-                    Logout
-                </a>
+                <p>
+                    We're happy to have you here.
+                    Discover interesting stories, share your ideas,
+                    and let your creativity flow.
+                </p>
+
+                <div class="hero-buttons">
+
+                    <a href="#latest-posts" class="primary-btn">
+                        Explore Posts
+                    </a>
+
+                    <a href="posts/create.php" class="secondary-btn">
+                        Create Post
+                    </a>
+
+                    <a href="profile/index.php" class="secondary-btn">
+                        Edit Profile
+                    </a>
+
+                </div>
 
             <?php else: ?>
 
-                <a href="auth/login.php" class="login-btn">
-                    Login
-                </a>
+                <span class="welcome-label">A PLACE FOR YOUR IDEAS</span>
 
-                <a href="auth/register.php" class="register-btn">
-                    Get Started
-                </a>
+                <h1>
+                    Every Story
+                    <br>
+                    Deserves to Be <span>Shared.</span>
+                </h1>
+
+                <p>
+                    Discover inspiring stories, share your thoughts,
+                    and connect with a community of creative minds.
+                    Your next great story starts here.
+                </p>
+
+                <div class="hero-buttons">
+
+                    <a href="auth/register.php" class="primary-btn">
+                        Join Our Community
+                    </a>
+
+                    <a href="auth/login.php" class="secondary-btn">
+                        Login
+                    </a>
+
+                </div>
 
             <?php endif; ?>
 
         </div>
 
-    </nav>
 
+        <div class="hero-decoration">
 
-    <main>
+            <div class="decoration-card">
 
-        <!-- =====================================
-             Welcome Section
-        ====================================== -->
+                <span class="decoration-icon">✦</span>
 
-        <section class="hero">
+                <h2>Write. Share. Inspire.</h2>
 
-            <div class="hero-content">
-
-                <?php if ($isLoggedIn): ?>
-
-                    <span class="welcome-label">WELCOME BACK</span>
-
-                    <h1>
-                        Hello,
-                        <?= htmlspecialchars($username) ?>!
-                        <br>
-                        Welcome to <span>BLG.</span>
-                    </h1>
-
-                    <p>
-                        We're happy to have you here.
-                        Discover interesting stories, share your ideas,
-                        and let your creativity flow.
-                    </p>
-
-                    <div class="hero-buttons">
-
-                        <a href="#latest-posts" class="primary-btn">
-                            Explore Posts
-                        </a>
-
-                        <a href="profile/index.php" class="secondary-btn">
-                            Edit Profile
-                        </a>
-
-                    </div>
-
-                <?php else: ?>
-
-                    <span class="welcome-label">A PLACE FOR YOUR IDEAS</span>
-
-                    <h1>
-                        Every Story
-                        <br>
-                        Deserves to Be <span>Shared.</span>
-                    </h1>
-
-                    <p>
-                        Discover inspiring stories, share your thoughts,
-                        and connect with a community of creative minds.
-                        Your next great story starts here.
-                    </p>
-
-                    <div class="hero-buttons">
-
-                        <a href="auth/register.php" class="primary-btn">
-                            Join Our Community
-                        </a>
-
-                        <a href="auth/login.php" class="secondary-btn">
-                            Login
-                        </a>
-
-                    </div>
-
-                <?php endif; ?>
+                <p>Your ideas can make a difference.</p>
 
             </div>
 
+        </div>
 
-            <div class="hero-decoration">
-
-                <div class="decoration-card">
-
-                    <span class="decoration-icon">✦</span>
-
-                    <h2>Write. Share. Inspire.</h2>
-
-                    <p>Your ideas can make a difference.</p>
-
-                </div>
-
-            </div>
-
-        </section>
+    </section>
 
 
-        <!-- =====================================
-             Features
-        ====================================== -->
+    <!-- =====================================
+         Features
+    ====================================== -->
 
-        <section class="features">
+    <section class="features">
 
-            <div class="section-heading">
+        <div class="section-heading">
 
-                <span>WHY BLG?</span>
+            <span>WHY BLG?</span>
 
-                <h2>A space for every voice.</h2>
+            <h2>A space for every voice.</h2>
+
+            <p>
+                Everything you need to express yourself and explore ideas.
+            </p>
+
+        </div>
+
+
+        <div class="feature-grid">
+
+            <div class="feature-card">
+
+                <div class="feature-icon">✍</div>
+
+                <h3>Share Your Stories</h3>
 
                 <p>
-                    Everything you need to express yourself and explore ideas.
+                    Turn your thoughts and experiences into
+                    meaningful blog posts.
                 </p>
 
             </div>
 
 
-            <div class="feature-grid">
+            <div class="feature-card">
 
-                <div class="feature-card">
+                <div class="feature-icon">♡</div>
 
-                    <div class="feature-icon">✍</div>
-
-                    <h3>Share Your Stories</h3>
-
-                    <p>
-                        Turn your thoughts and experiences into
-                        meaningful blog posts.
-                    </p>
-
-                </div>
-
-
-                <div class="feature-card">
-
-                    <div class="feature-icon">♡</div>
-
-                    <h3>Discover Ideas</h3>
-
-                    <p>
-                        Explore interesting topics and discover
-                        new perspectives.
-                    </p>
-
-                </div>
-
-
-                <div class="feature-card">
-
-                    <div class="feature-icon">✧</div>
-
-                    <h3>Build Your Voice</h3>
-
-                    <p>
-                        Express yourself, develop your writing,
-                        and inspire others.
-                    </p>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =====================================
-             Leaderboards
-        ====================================== -->
-
-        <section class="leaderboards-section">
-
-            <div class="home-section-heading">
-
-                <span>BLG COMMUNITY RANKINGS</span>
-
-                <h2>Leaderboards</h2>
+                <h3>Discover Ideas</h3>
 
                 <p>
-                    Discover our most active writers and most appreciated posts.
+                    Explore interesting topics and discover
+                    new perspectives.
                 </p>
 
             </div>
 
 
-            <div class="leaderboards-grid">
+            <div class="feature-card">
+
+                <div class="feature-icon">✧</div>
+
+                <h3>Build Your Voice</h3>
+
+                <p>
+                    Express yourself, develop your writing,
+                    and inspire others.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
 
 
-                <!-- Top Users -->
+    <!-- =====================================
+         Leaderboards
+    ====================================== -->
 
-                <div class="leaderboard-card">
+    <section class="leaderboards-section">
 
-                    <div class="leaderboard-heading">
+        <div class="home-section-heading">
 
-                        <div>
-                            <span class="leaderboard-label">COMMUNITY</span>
+            <span>BLG COMMUNITY RANKINGS</span>
 
-                            <h3>Top Writers</h3>
-                        </div>
+            <h2>Leaderboards</h2>
 
-                        <span class="leaderboard-icon">01</span>
+            <p>
+                Discover our most active writers and most appreciated posts.
+            </p>
 
+        </div>
+
+
+        <div class="leaderboards-grid">
+
+
+            <!-- Top Users -->
+
+            <div class="leaderboard-card">
+
+                <div class="leaderboard-heading">
+
+                    <div>
+                        <span class="leaderboard-label">COMMUNITY</span>
+
+                        <h3>Top Writers</h3>
                     </div>
 
+                    <span class="leaderboard-icon">01</span>
 
-                    <div class="leaderboard-table-wrapper">
+                </div>
 
-                        <table class="leaderboard-table">
 
-                            <thead>
+                <div class="leaderboard-table-wrapper">
 
-                                <tr>
-                                    <th>Rank</th>
-                                    <th>Writer</th>
-                                    <th>Posts</th>
-                                </tr>
+                    <table class="leaderboard-table">
 
-                            </thead>
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Writer</th>
+                                <th>Posts</th>
+                            </tr>
+                        </thead>
 
-                            <tbody>
+                        <tbody>
 
-                                <?php if (count($topUsers) > 0): ?>
+                            <?php if (count($topUsers) > 0): ?>
 
-                                    <?php foreach ($topUsers as $index => $user): ?>
-
-                                        <tr>
-
-                                            <td>
-                                                <span class="rank-number <?= $index < 3 ? 'top-rank' : '' ?>">
-                                                    <?= $index + 1 ?>
-                                                </span>
-                                            </td>
-
-                                            <td>
-
-                                                <div class="leaderboard-user">
-
-                                                    <?php if (!empty($user['profile_image'])): ?>
-
-                                                        <img
-                                                            src="<?= htmlspecialchars($user['profile_image']) ?>"
-                                                            alt="<?= htmlspecialchars($user['username']) ?>"
-                                                            class="leaderboard-avatar"
-                                                        >
-
-                                                    <?php else: ?>
-
-                                                        <div class="leaderboard-avatar leaderboard-avatar-placeholder">
-                                                            <?= strtoupper(substr($user['username'], 0, 1)) ?>
-                                                        </div>
-
-                                                    <?php endif; ?>
-
-                                                    <span>
-                                                        <?= htmlspecialchars($user['username']) ?>
-                                                    </span>
-
-                                                </div>
-
-                                            </td>
-
-                                            <td class="leaderboard-score">
-                                                <?= (int) $user['posts_count'] ?>
-                                            </td>
-
-                                        </tr>
-
-                                    <?php endforeach; ?>
-
-                                <?php else: ?>
+                                <?php foreach ($topUsers as $index => $user): ?>
 
                                     <tr>
-                                        <td colspan="3" class="leaderboard-empty">
-                                            No writers have published posts yet.
+
+                                        <td>
+                                            <span class="rank-number <?= $index < 3 ? 'top-rank' : '' ?>">
+                                                <?= $index + 1 ?>
+                                            </span>
                                         </td>
-                                    </tr>
 
-                                <?php endif; ?>
+                                        <td>
 
-                            </tbody>
+                                            <div class="leaderboard-user">
 
-                        </table>
+                                                <?php if (!empty($user['profile_image'])): ?>
 
-                    </div>
+                                                    <img
+                                                        src="<?= htmlspecialchars($user['profile_image']) ?>"
+                                                        alt="<?= htmlspecialchars($user['username']) ?>"
+                                                        class="leaderboard-avatar"
+                                                    >
 
-                    <div class="leaderboard-footer">
-                        Ranked by published posts
-                    </div>
+                                                <?php else: ?>
 
-                </div>
+                                                    <div class="leaderboard-avatar leaderboard-avatar-placeholder">
+                                                        <?= strtoupper(substr($user['username'], 0, 1)) ?>
+                                                    </div>
 
+                                                <?php endif; ?>
 
-                <!-- Top Posts -->
-
-                <div class="leaderboard-card">
-
-                    <div class="leaderboard-heading">
-
-                        <div>
-                            <span class="leaderboard-label">MOST APPRECIATED</span>
-
-                            <h3>Top Posts</h3>
-                        </div>
-
-                        <span class="leaderboard-icon">02</span>
-
-                    </div>
-
-
-                    <div class="leaderboard-table-wrapper">
-
-                        <table class="leaderboard-table">
-
-                            <thead>
-
-                                <tr>
-                                    <th>Rank</th>
-                                    <th>Post</th>
-                                    <th>Likes</th>
-                                </tr>
-
-                            </thead>
-
-                            <tbody>
-
-                                <?php if (count($topPosts) > 0): ?>
-
-                                    <?php foreach ($topPosts as $index => $post): ?>
-
-                                        <tr>
-
-                                            <td>
-                                                <span class="rank-number <?= $index < 3 ? 'top-rank' : '' ?>">
-                                                    <?= $index + 1 ?>
+                                                <span>
+                                                    <?= htmlspecialchars($user['username']) ?>
                                                 </span>
-                                            </td>
 
-                                            <td>
+                                            </div>
 
-                                                <div class="leaderboard-post">
-
-                                                    <a href="posts/show.php?slug=<?= urlencode($post['slug']) ?>">
-                                                        <?= htmlspecialchars($post['title']) ?>
-                                                    </a>
-
-                                                    <span>
-                                                        by <?= htmlspecialchars($post['username']) ?>
-                                                    </span>
-
-                                                </div>
-
-                                            </td>
-
-                                            <td class="leaderboard-score">
-                                                <?= (int) $post['likes_count'] ?>
-                                            </td>
-
-                                        </tr>
-
-                                    <?php endforeach; ?>
-
-                                <?php else: ?>
-
-                                    <tr>
-                                        <td colspan="3" class="leaderboard-empty">
-                                            No published posts yet.
                                         </td>
+
+                                        <td class="leaderboard-score">
+                                            <?= (int) $user['posts_count'] ?>
+                                        </td>
+
                                     </tr>
 
-                                <?php endif; ?>
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-
-                    <div class="leaderboard-footer">
-                        Ranked by total likes
-                    </div>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =====================================
-             Latest Blog Posts
-        ====================================== -->
-
-        <section class="home-posts" id="latest-posts">
-
-            <div class="home-section-heading">
-
-                <span>EXPLORE OUR CONTENT</span>
-
-                <h2>Latest Blog Posts</h2>
-
-                <p>
-                    Discover stories and ideas shared by our community.
-                </p>
-
-            </div>
-
-
-            <?php if (count($posts) > 0): ?>
-
-                <div class="home-post-list">
-
-                    <?php foreach ($posts as $post): ?>
-
-                        <article class="home-post-card">
-
-                            <?php if (!empty($post['featured_image'])): ?>
-
-                                <img
-                                    src="uploads/posts/<?= htmlspecialchars($post['featured_image']) ?>"
-                                    alt="<?= htmlspecialchars($post['title']) ?>"
-                                    class="home-post-image"
-                                >
+                                <?php endforeach; ?>
 
                             <?php else: ?>
 
-                                <div class="home-no-image">
-                                    No Featured Image
-                                </div>
+                                <tr>
+                                    <td colspan="3" class="leaderboard-empty">
+                                        No writers have published posts yet.
+                                    </td>
+                                </tr>
 
                             <?php endif; ?>
 
+                        </tbody>
 
-                            <div class="home-post-content">
+                    </table>
 
-                                <h3>
-                                    <?= htmlspecialchars($post['title']) ?>
-                                </h3>
+                </div>
 
+                <div class="leaderboard-footer">
+                    Ranked by published posts
+                </div>
 
-                                <!-- Author and Date -->
-
-                                <div class="home-post-information">
-
-                                    <span>
-                                        By <?= htmlspecialchars($post['username']) ?>
-                                    </span>
-
-                                    <span>
-                                        <?= date(
-                                            'M d, Y',
-                                            strtotime($post['published_at'] ?? $post['created_at'])
-                                        ) ?>
-                                    </span>
-
-                                </div>
+            </div>
 
 
-                                <!-- Category -->
+            <!-- Top Posts -->
 
-                                <div class="home-post-category">
+            <div class="leaderboard-card">
 
-                                    Category:
+                <div class="leaderboard-heading">
 
-                                    <span>
-                                        <?= htmlspecialchars($post['category_name'] ?? 'Uncategorized') ?>
-                                    </span>
+                    <div>
+                        <span class="leaderboard-label">MOST APPRECIATED</span>
 
-                                </div>
+                        <h3>Top Posts</h3>
+                    </div>
 
-
-                                <!-- Description -->
-
-                                <p class="home-post-excerpt">
-
-                                    <?php
-
-                                    $content = strip_tags($post['content']);
-
-                                    echo htmlspecialchars(substr($content, 0, 180));
-
-                                    if (strlen($content) > 180) {
-                                        echo '...';
-                                    }
-
-                                    ?>
-
-                                </p>
-
-
-                                <!-- Likes and Comments -->
-
-                                <div class="home-post-stats">
-
-                                    <span>
-                                        Likes: <?= (int) $post['likes_count'] ?>
-                                    </span>
-
-                                    <span>
-                                        Comments: <?= (int) $post['comments_count'] ?>
-                                    </span>
-
-                                </div>
-
-
-                                <!-- Read More -->
-
-                                <a
-                                    href="posts/show.php?slug=<?= urlencode($post['slug']) ?>"
-                                    class="home-read-more"
-                                >
-                                    Read More
-                                </a>
-
-                            </div>
-
-                        </article>
-
-                    <?php endforeach; ?>
+                    <span class="leaderboard-icon">02</span>
 
                 </div>
 
 
-                <!-- Pagination -->
+                <div class="leaderboard-table-wrapper">
 
-                <?php if ($totalPages > 1): ?>
+                    <table class="leaderboard-table">
 
-                    <div class="pagination">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Post</th>
+                                <th>Likes</th>
+                            </tr>
+                        </thead>
 
-                        <?php if ($page > 1): ?>
+                        <tbody>
 
-                            <a href="?page=<?= $page - 1 ?>#latest-posts">
-                                Previous
-                            </a>
+                            <?php if (count($topPosts) > 0): ?>
+
+                                <?php foreach ($topPosts as $index => $post): ?>
+
+                                    <tr>
+
+                                        <td>
+                                            <span class="rank-number <?= $index < 3 ? 'top-rank' : '' ?>">
+                                                <?= $index + 1 ?>
+                                            </span>
+                                        </td>
+
+                                        <td>
+
+                                            <div class="leaderboard-post">
+
+                                                <a href="posts/show.php?slug=<?= urlencode($post['slug']) ?>">
+                                                    <?= htmlspecialchars($post['title']) ?>
+                                                </a>
+
+                                                <span>
+                                                    by <?= htmlspecialchars($post['username']) ?>
+                                                </span>
+
+                                            </div>
+
+                                        </td>
+
+                                        <td class="leaderboard-score">
+                                            <?= (int) $post['likes_count'] ?>
+                                        </td>
+
+                                    </tr>
+
+                                <?php endforeach; ?>
+
+                            <?php else: ?>
+
+                                <tr>
+                                    <td colspan="3" class="leaderboard-empty">
+                                        No published posts yet.
+                                    </td>
+                                </tr>
+
+                            <?php endif; ?>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="leaderboard-footer">
+                    Ranked by total likes
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================
+         Latest Blog Posts
+    ====================================== -->
+
+    <section class="home-posts" id="latest-posts">
+
+        <div class="home-section-heading">
+
+            <span>EXPLORE OUR CONTENT</span>
+
+            <h2>Latest Blog Posts</h2>
+
+            <p>
+                Discover stories and ideas shared by our community.
+            </p>
+
+        </div>
+
+
+        <?php if (count($posts) > 0): ?>
+
+            <div class="home-post-list">
+
+                <?php foreach ($posts as $post): ?>
+
+                    <article class="home-post-card">
+
+                        <?php if (!empty($post['featured_image'])): ?>
+
+                            <img
+                                src="uploads/posts/<?= htmlspecialchars($post['featured_image']) ?>"
+                                alt="<?= htmlspecialchars($post['title']) ?>"
+                                class="home-post-image"
+                            >
+
+                        <?php else: ?>
+
+                            <div class="home-no-image">
+                                No Featured Image
+                            </div>
 
                         <?php endif; ?>
 
 
-                        <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                        <div class="home-post-content">
+
+                            <h3>
+                                <?= htmlspecialchars($post['title']) ?>
+                            </h3>
+
+
+                            <!-- Author and Date -->
+
+                            <div class="home-post-information">
+
+                                <span>
+                                    By <?= htmlspecialchars($post['username']) ?>
+                                </span>
+
+                                <span>
+                                    <?= date(
+                                        'M d, Y',
+                                        strtotime($post['published_at'] ?? $post['created_at'])
+                                    ) ?>
+                                </span>
+
+                            </div>
+
+
+                            <!-- Category -->
+
+                            <div class="home-post-category">
+
+                                Category:
+
+                                <span>
+                                    <?= htmlspecialchars($post['category_name'] ?? 'Uncategorized') ?>
+                                </span>
+
+                            </div>
+
+
+                            <!-- Description -->
+
+                            <p class="home-post-excerpt">
+
+                                <?php
+
+                                $content = strip_tags($post['content']);
+
+                                echo htmlspecialchars(substr($content, 0, 180));
+
+                                if (strlen($content) > 180) {
+                                    echo '...';
+                                }
+
+                                ?>
+
+                            </p>
+
+
+                            <!-- Likes and Comments -->
+
+                            <div class="home-post-stats">
+
+                                <span>
+                                    Likes: <?= (int) $post['likes_count'] ?>
+                                </span>
+
+                                <span>
+                                    Comments: <?= (int) $post['comments_count'] ?>
+                                </span>
+
+                            </div>
+
+
+                            <!-- Read More -->
 
                             <a
-                                href="?page=<?= $i ?>#latest-posts"
-                                class="<?= $page === $i ? 'active' : '' ?>"
+                                href="posts/show.php?slug=<?= urlencode($post['slug']) ?>"
+                                class="home-read-more"
                             >
-                                <?= $i ?>
+                                Read More
                             </a>
 
-                        <?php endfor; ?>
+                        </div>
+
+                    </article>
+
+                <?php endforeach; ?>
+
+            </div>
 
 
-                        <?php if ($page < $totalPages): ?>
+            <!-- Pagination -->
 
-                            <a href="?page=<?= $page + 1 ?>#latest-posts">
-                                Next
-                            </a>
+            <?php if ($totalPages > 1): ?>
 
-                        <?php endif; ?>
+                <div class="pagination">
 
-                    </div>
+                    <?php if ($page > 1): ?>
 
-                <?php endif; ?>
+                        <a href="?page=<?= $page - 1 ?>#latest-posts">
+                            Previous
+                        </a>
+
+                    <?php endif; ?>
 
 
-            <?php else: ?>
+                    <?php for ($i = 1; $i <= $totalPages; $i++): ?>
 
-                <div class="home-empty-posts">
+                        <a
+                            href="?page=<?= $i ?>#latest-posts"
+                            class="<?= $page === $i ? 'active' : '' ?>"
+                        >
+                            <?= $i ?>
+                        </a>
 
-                    <h3>No Published Posts Yet</h3>
+                    <?php endfor; ?>
 
-                    <p>Check back later for new articles.</p>
+
+                    <?php if ($page < $totalPages): ?>
+
+                        <a href="?page=<?= $page + 1 ?>#latest-posts">
+                            Next
+                        </a>
+
+                    <?php endif; ?>
 
                 </div>
 
             <?php endif; ?>
 
-        </section>
 
-    </main>
+        <?php else: ?>
 
+            <div class="home-empty-posts">
 
-    <!-- =====================================
-         Footer
-    ====================================== -->
+                <h3>No Published Posts Yet</h3>
 
-    <footer>
+                <p>Check back later for new articles.</p>
 
-        <p>
-            © <?= date('Y') ?> BLG. Made for people who love stories.
-        </p>
+            </div>
 
-    </footer>
+        <?php endif; ?>
 
-</body>
+    </section>
 
-</html>
+</main>
+
+<?php require_once 'includes/footer.php'; ?>
