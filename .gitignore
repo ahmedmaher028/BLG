@@ -1,15 +1,8 @@
-# Database credentials
+# Environment variables and secrets
+.env
 
-/config/database.php
-
- 
 # Uploaded files
-
 /uploads/posts/*
-
-
- # Sensitive email configuration
-/config/mail.php
 
 # Composer dependencies
 /vendor/
