@@ -17,189 +17,157 @@ $stmt = $pdo->query($sql);
 
 $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// Shared admin layout settings
+$pageTitle = 'Manage Posts';
+$activePage = 'posts';
+$extraStyles = ['assets/css/admin-posts.css'];
+
+require_once '../includes/admin-header.php';
+
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<!-- Main Content -->
+<main class="posts-container">
 
-<head>
+    <div class="posts-header">
 
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <div>
+            <span class="page-label">CONTENT MANAGEMENT</span>
 
-    <title>Manage Posts - BLG Admin</title>
+            <h1>Manage Posts</h1>
 
-    <link rel="stylesheet" href="../assets/css/admin.css">
-    <link rel="stylesheet" href="../assets/css/admin-posts.css">
+            <p>View and manage all blog posts.</p>
+        </div>
 
-</head>
+        <div class="posts-count">
 
-<body>
+            <span>Total Posts</span>
 
-    <!-- Admin Navbar -->
-    <nav class="admin-navbar">
-
-        <h2 class="admin-logo">BLG Admin</h2>
-
-        <div class="navbar-links">
-
-            <a href="dashboard.php">Dashboard</a>
-
-            <a href="../index.php" class="home-btn">Home Page</a>
-
-            <a href="../auth/logout.php" class="logout-btn">Logout</a>
+            <strong><?= count($posts) ?></strong>
 
         </div>
 
-    </nav>
+    </div>
 
 
-    <!-- Main Content -->
-    <main class="posts-container">
+    <!-- Posts List -->
+    <?php if (count($posts) > 0): ?>
 
-        <div class="posts-header">
+        <div class="posts-list">
 
-            <div>
+            <?php foreach ($posts as $post): ?>
 
-                <span class="page-label">CONTENT MANAGEMENT</span>
+                <div class="post-card">
 
-                <h1>Manage Posts</h1>
+                    <?php if (!empty($post['featured_image'])): ?>
 
-                <p>View and manage all blog posts.</p>
+                        <img
+                            src="../uploads/posts/<?= htmlspecialchars($post['featured_image']) ?>"
+                            alt="<?= htmlspecialchars($post['title']) ?>"
+                            class="post-image"
+                        >
 
-            </div>
+                    <?php else: ?>
 
-            <div class="posts-count">
+                        <div class="no-image">
+                            No Featured Image
+                        </div>
 
-                <span>Total Posts</span>
-
-                <strong><?= count($posts) ?></strong>
-
-            </div>
-
-        </div>
+                    <?php endif; ?>
 
 
-        <!-- Posts List -->
-        <?php if (count($posts) > 0): ?>
+                    <div class="post-card-content">
 
-            <div class="posts-list">
+                        <div class="post-card-top">
 
-                <?php foreach ($posts as $post): ?>
+                            <span class="post-status status-<?= htmlspecialchars($post['status']) ?>">
+                                <?= htmlspecialchars(ucfirst($post['status'])) ?>
+                            </span>
 
-                    <div class="post-card">
+                            <span class="post-date">
+                                <?= htmlspecialchars($post['created_at']) ?>
+                            </span>
 
-                        <?php if (!empty($post['featured_image'])): ?>
+                        </div>
 
-                            <img
-                                src="../uploads/posts/<?= htmlspecialchars($post['featured_image']) ?>"
-                                alt="<?= htmlspecialchars($post['title']) ?>"
-                                class="post-image"
+
+                        <h2>
+                            <?= htmlspecialchars($post['title']) ?>
+                        </h2>
+
+
+                        <div class="post-information">
+
+                            <p>
+                                <strong>Author:</strong>
+                                <?= htmlspecialchars($post['username']) ?>
+                            </p>
+
+                            <p>
+                                <strong>Category:</strong>
+                                <?= htmlspecialchars($post['category_name'] ?? 'No Category') ?>
+                            </p>
+
+                        </div>
+
+
+                        <div class="post-actions">
+
+                            <a
+                                href="../posts/show.php?slug=<?= urlencode($post['slug']) ?>"
+                                class="view-btn"
                             >
+                                View
+                            </a>
 
-                        <?php else: ?>
+                            <a
+                                href="../posts/edit.php?id=<?= $post['id'] ?>"
+                                class="edit-btn"
+                            >
+                                Edit
+                            </a>
 
-                            <div class="no-image">
-                                No Featured Image
-                            </div>
+                            <form action="../posts/delete.php?id=<?= $post['id'] ?>" method="POST">
 
-                        <?php endif; ?>
-
-
-                        <div class="post-card-content">
-
-                            <div class="post-card-top">
-
-                                <span class="post-status status-<?= htmlspecialchars($post['status']) ?>">
-                                    <?= htmlspecialchars(ucfirst($post['status'])) ?>
-                                </span>
-
-                                <span class="post-date">
-                                    <?= htmlspecialchars($post['created_at']) ?>
-                                </span>
-
-                            </div>
-
-
-                            <h2>
-                                <?= htmlspecialchars($post['title']) ?>
-                            </h2>
-
-
-                            <div class="post-information">
-
-                                <p>
-                                    <strong>Author:</strong>
-                                    <?= htmlspecialchars($post['username']) ?>
-                                </p>
-
-                                <p>
-                                    <strong>Category:</strong>
-                                    <?= htmlspecialchars($post['category_name'] ?? 'No Category') ?>
-                                </p>
-
-                            </div>
-
-
-                            <div class="post-actions">
-
-                                <a
-                                    href="../posts/show.php?slug=<?= urlencode($post['slug']) ?>"
-                                    class="view-btn"
+                                <input
+                                    type="hidden"
+                                    name="post_id"
+                                    value="<?= $post['id'] ?>"
                                 >
-                                    View
-                                </a>
 
-                                <a
-                                    href="../posts/edit.php?id=<?= $post['id'] ?>"
-                                    class="edit-btn"
-                                >
-                                    Edit
-                                </a>
+                                <button type="submit" class="delete-btn">
+                                    Delete
+                                </button>
 
-                                <form action="../posts/delete.php?id=<?= $post['id'] ?>" method="POST">
-
-                                    <input
-                                        type="hidden"
-                                        name="post_id"
-                                        value="<?= $post['id'] ?>"
-                                    >
-
-                                    <button type="submit" class="delete-btn">
-                                        Delete
-                                    </button>
-
-                                </form>
-
-                            </div>
+                            </form>
 
                         </div>
 
                     </div>
 
-                <?php endforeach; ?>
+                </div>
 
-            </div>
+            <?php endforeach; ?>
 
-        <?php else: ?>
+        </div>
 
-            <div class="empty-posts">
+    <?php else: ?>
 
-                <h2>No Posts Found</h2>
+        <div class="empty-posts">
 
-                <p>There are no blog posts in the system yet.</p>
+            <h2>No Posts Found</h2>
 
-            </div>
+            <p>There are no blog posts in the system yet.</p>
 
-        <?php endif; ?>
+        </div>
+
+    <?php endif; ?>
 
 
-        <p class="posts-footer">
-            Blog content management
-        </p>
+    <p class="posts-footer">
+        Blog content management
+    </p>
 
-    </main>
+</main>
 
-</body>
-
-</html>
+<?php require_once '../includes/admin-footer.php'; ?>

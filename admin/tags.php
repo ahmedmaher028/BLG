@@ -1,4 +1,3 @@
-
 <?php
 
 require_once '../config/database.php';
@@ -113,47 +112,14 @@ $stmt = $pdo->query(
 
 $tags = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// Shared admin layout
+$pageTitle = 'Manage Tags';
+$activePage = 'tags';
+$extraStyles = ['assets/css/admin-tags.css'];
+
+require_once '../includes/admin-header.php';
+
 ?>
-
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Manage Tags</title>
-
-    <link rel="stylesheet" href="../assets/css/admin.css">
-    <link rel="stylesheet" href="../assets/css/admin-tags.css">
-
-</head>
-
-<body>
-
-<body>
-
-    <!-- Admin Navbar -->
-    <nav class="admin-navbar">
-
-        <h2 class="admin-logo">BLG Admin</h2>
-
-        <div class="navbar-links">
-
-            <a href="dashboard.php">Dashboard</a>
-
-            <a href="../index.php" class="home-btn">Home Page</a>
-
-            <a href="../auth/logout.php" class="logout-btn">Logout</a>
-
-        </div>
-
-    </nav>
-
-    <!-- Your existing page content starts here -->
-
-</body>
 
 <div class="tags-page">
 
@@ -163,6 +129,7 @@ $tags = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <h1>Tags</h1>
             <p>Manage tags used to organize blog posts.</p>
         </div>
+
     </div>
 
     <?php if ($error !== ''): ?>
@@ -323,5 +290,4 @@ $tags = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 </div>
 
-</body>
-</html>
+<?php require_once '../includes/admin-footer.php'; ?>

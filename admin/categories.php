@@ -1,4 +1,3 @@
-
 <?php
 
 require_once '../config/database.php';
@@ -53,8 +52,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'id' => $id
                     ]);
 
-                    $message = "Category updated successfully.";
-
                 } else {
 
                     $sql = "INSERT INTO categories
@@ -68,8 +65,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'slug' => $slug,
                         'description' => $description
                     ]);
-
-                    $message = "Category added successfully.";
                 }
 
                 header("Location: /BLG/admin/categories.php");
@@ -124,40 +119,15 @@ $stmt = $pdo->query(
 
 $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// Shared admin layout
+$pageTitle = 'Manage Categories';
+$activePage = 'categories';
+$extraStyles = ['assets/css/admin-categories.css'];
+
+require_once '../includes/admin-header.php';
+
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Manage Categories</title>
-
-    <link rel="stylesheet" href="../assets/css/admin.css">
-    <link rel="stylesheet" href="../assets/css/admin-categories.css">
-
-</head>
-
-<body>
-    <!-- Admin Navbar -->
-    <nav class="admin-navbar">
-
-        <h2 class="admin-logo">BLG Admin</h2>
-
-        <div class="navbar-links">
-
-            <a href="dashboard.php">Dashboard</a>
-
-            <a href="../index.php" class="home-btn">Home Page</a>
-
-            <a href="../auth/logout.php" class="logout-btn">Logout</a>
-
-        </div>
-
-    </nav>
 <div class="categories-page">
 
     <div class="categories-header">
@@ -339,5 +309,4 @@ $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 </div>
 
-</body>
-</html>
+<?php require_once '../includes/admin-footer.php'; ?>

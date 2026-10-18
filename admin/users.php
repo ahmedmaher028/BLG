@@ -50,216 +50,186 @@ $stmt = $pdo->query($sql);
 
 $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// Shared admin layout settings
+$pageTitle = 'Manage Users';
+$activePage = 'users';
+$extraStyles = ['assets/css/admin-users.css'];
+
+require_once '../includes/admin-header.php';
+
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<!-- Main Content -->
+<main class="users-container">
 
-<head>
+    <div class="users-header">
 
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <div>
+            <span class="page-label">ADMINISTRATION</span>
 
-    <title>Manage Users - BLG Admin</title>
+            <h1>Manage Users</h1>
 
-    <link rel="stylesheet" href="../assets/css/admin.css">
-    <link rel="stylesheet" href="../assets/css/admin-users.css">
+            <p>View and manage registered accounts.</p>
+        </div>
 
-</head>
+        <div class="users-count">
 
-<body>
+            <span>Total Users</span>
 
-    <!-- Admin Navbar -->
-    <nav class="admin-navbar">
-
-        <h2 class="admin-logo">BLG Admin</h2>
-
-        <div class="navbar-links">
-
-            <a href="dashboard.php">Dashboard</a>
-
-            <a href="../index.php" class="home-btn">Home Page</a>
-
-            <a href="../auth/logout.php" class="logout-btn">Logout</a>
+            <strong><?= count($users) ?></strong>
 
         </div>
 
-    </nav>
+    </div>
 
 
-    <!-- Main Content -->
-    <main class="users-container">
+    <!-- Messages -->
+    <?php if ($message): ?>
 
-        <div class="users-header">
+        <p class="success-message">
+            <?= htmlspecialchars($message) ?>
+        </p>
 
-            <div>
-                <span class="page-label">ADMINISTRATION</span>
-
-                <h1>Manage Users</h1>
-
-                <p>View and manage registered accounts.</p>
-            </div>
-
-            <div class="users-count">
-
-                <span>Total Users</span>
-
-                <strong><?= count($users) ?></strong>
-
-            </div>
-
-        </div>
+    <?php endif; ?>
 
 
-        <!-- Messages -->
-        <?php if ($message): ?>
+    <?php if ($error): ?>
 
-            <p class="success-message">
-                <?= htmlspecialchars($message) ?>
-            </p>
+        <p class="error-message">
+            <?= htmlspecialchars($error) ?>
+        </p>
 
-        <?php endif; ?>
-
-
-        <?php if ($error): ?>
-
-            <p class="error-message">
-                <?= htmlspecialchars($error) ?>
-            </p>
-
-        <?php endif; ?>
+    <?php endif; ?>
 
 
-        <!-- Users Table -->
-        <div class="users-table-container">
+    <!-- Users Table -->
+    <div class="users-table-container">
 
-            <table class="users-table">
+        <table class="users-table">
 
-                <thead>
+            <thead>
 
-                    <tr>
-                        <th>ID</th>
-                        <th>Username</th>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                    </tr>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
 
-                </thead>
+            </thead>
 
-                <tbody>
+            <tbody>
 
-                    <?php if (count($users) > 0): ?>
+                <?php if (count($users) > 0): ?>
 
-                        <?php foreach ($users as $user): ?>
+                    <?php foreach ($users as $user): ?>
 
-                            <tr>
+                        <tr>
 
-                                <td class="user-id">
-                                    <?= $user['id'] ?>
-                                </td>
+                            <td class="user-id">
+                                <?= $user['id'] ?>
+                            </td>
 
-                                <td class="username-cell">
-                                    <?= htmlspecialchars($user['username']) ?>
-                                </td>
+                            <td class="username-cell">
+                                <?= htmlspecialchars($user['username']) ?>
+                            </td>
 
-                                <td>
-                                    <?= htmlspecialchars($user['email']) ?>
-                                </td>
+                            <td>
+                                <?= htmlspecialchars($user['email']) ?>
+                            </td>
 
-                                <td>
+                            <td>
 
-                                    <span class="role-badge role-<?= htmlspecialchars($user['role']) ?>">
-                                        <?= htmlspecialchars(ucfirst($user['role'])) ?>
-                                    </span>
+                                <span class="role-badge role-<?= htmlspecialchars($user['role']) ?>">
+                                    <?= htmlspecialchars(ucfirst($user['role'])) ?>
+                                </span>
 
-                                </td>
+                            </td>
 
-                                <td>
+                            <td>
 
-                                    <span class="status-badge status-<?= htmlspecialchars($user['status']) ?>">
-                                        <?= htmlspecialchars(ucfirst($user['status'])) ?>
-                                    </span>
+                                <span class="status-badge status-<?= htmlspecialchars($user['status']) ?>">
+                                    <?= htmlspecialchars(ucfirst($user['status'])) ?>
+                                </span>
 
-                                </td>
+                            </td>
 
-                                <td class="action-cell">
+                            <td class="action-cell">
 
-                                    <?php if ($user['id'] != $_SESSION['user_id']): ?>
+                                <?php if ($user['id'] != $_SESSION['user_id']): ?>
 
-                                        <form method="POST" action="">
+                                    <form method="POST" action="">
+
+                                        <input
+                                            type="hidden"
+                                            name="user_id"
+                                            value="<?= $user['id'] ?>"
+                                        >
+
+                                        <?php if ($user['status'] === 'active'): ?>
 
                                             <input
                                                 type="hidden"
-                                                name="user_id"
-                                                value="<?= $user['id'] ?>"
+                                                name="status"
+                                                value="suspended"
                                             >
 
-                                            <?php if ($user['status'] === 'active'): ?>
+                                            <button type="submit" class="suspend-btn">
+                                                Suspend
+                                            </button>
 
-                                                <input
-                                                    type="hidden"
-                                                    name="status"
-                                                    value="suspended"
-                                                >
+                                        <?php else: ?>
 
-                                                <button type="submit" class="suspend-btn">
-                                                    Suspend
-                                                </button>
+                                            <input
+                                                type="hidden"
+                                                name="status"
+                                                value="active"
+                                            >
 
-                                            <?php else: ?>
+                                            <button type="submit" class="activate-btn">
+                                                Activate
+                                            </button>
 
-                                                <input
-                                                    type="hidden"
-                                                    name="status"
-                                                    value="active"
-                                                >
+                                        <?php endif; ?>
 
-                                                <button type="submit" class="activate-btn">
-                                                    Activate
-                                                </button>
+                                    </form>
 
-                                            <?php endif; ?>
+                                <?php else: ?>
 
-                                        </form>
+                                    <span class="current-admin">
+                                        Current Admin
+                                    </span>
 
-                                    <?php else: ?>
+                                <?php endif; ?>
 
-                                        <span class="current-admin">
-                                            Current Admin
-                                        </span>
-
-                                    <?php endif; ?>
-
-                                </td>
-
-                            </tr>
-
-                        <?php endforeach; ?>
-
-                    <?php else: ?>
-
-                        <tr>
-                            <td colspan="6" class="empty-users">
-                                No users found.
                             </td>
+
                         </tr>
 
-                    <?php endif; ?>
+                    <?php endforeach; ?>
 
-                </tbody>
+                <?php else: ?>
 
-            </table>
+                    <tr>
+                        <td colspan="6" class="empty-users">
+                            No users found.
+                        </td>
+                    </tr>
 
-        </div>
+                <?php endif; ?>
 
-        <p class="users-footer">
-            User account management
-        </p>
+            </tbody>
 
-    </main>
+        </table>
 
-</body>
+    </div>
 
-</html>
+    <p class="users-footer">
+        User account management
+    </p>
+
+</main>
+
+<?php require_once '../includes/admin-footer.php'; ?>

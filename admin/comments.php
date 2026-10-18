@@ -1,4 +1,3 @@
-
 <?php
 
 require_once '../includes/auth.php';
@@ -10,6 +9,7 @@ require_admin();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $action = $_POST['action'] ?? '';
+
     $commentId = filter_var(
         $_POST['comment_id'] ?? '',
         FILTER_VALIDATE_INT
@@ -123,275 +123,248 @@ $archivedComments = $pdo->query("
     WHERE status = 'archived'
 ")->fetchColumn();
 
+// Shared admin layout
+$pageTitle = 'Manage Comments';
+$activePage = 'comments';
+$extraStyles = ['assets/css/admin-comments.css'];
+
+require_once '../includes/admin-header.php';
+
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<main class="comments-container">
 
-<head>
+    <!-- Page Header -->
+    <div class="comments-header">
 
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <div>
 
-    <title>Manage Comments - BLG Admin</title>
+            <span class="page-label">CONTENT MANAGEMENT</span>
 
-    <link rel="stylesheet" href="../assets/css/admin.css">
-    <link rel="stylesheet" href="../assets/css/admin-comments.css">
+            <h1>Manage Comments</h1>
 
-</head>
-
-<body>
-
-    <!-- Admin Navbar -->
-    <nav class="admin-navbar">
-
-        <h2 class="admin-logo">BLG Admin</h2>
-
-        <div class="navbar-links">
-
-            <a href="dashboard.php">Dashboard</a>
-
-            <a href="../index.php" class="home-btn">Home Page</a>
-
-            <a href="../auth/logout.php" class="logout-btn">Logout</a>
+            <p>Review, moderate, and manage blog comments.</p>
 
         </div>
 
-    </nav>
+        <div class="comments-count">
 
+            <span>Total Comments</span>
 
-    <main class="comments-container">
-
-        <!-- Page Header -->
-        <div class="comments-header">
-
-            <div>
-
-                <span class="page-label">CONTENT MANAGEMENT</span>
-
-                <h1>Manage Comments</h1>
-
-                <p>Review, moderate, and manage blog comments.</p>
-
-            </div>
-
-            <div class="comments-count">
-
-                <span>Total Comments</span>
-
-                <strong><?= (int) $totalComments ?></strong>
-
-            </div>
+            <strong><?= (int) $totalComments ?></strong>
 
         </div>
 
+    </div>
 
-        <!-- Statistics -->
-        <div class="comment-statistics">
+    <!-- Statistics -->
+    <div class="comment-statistics">
 
-            <div class="stat-card">
+        <div class="stat-card">
 
-                <span>All Comments</span>
+            <span>All Comments</span>
 
-                <strong><?= (int) $totalComments ?></strong>
-
-            </div>
-
-            <div class="stat-card published-stat">
-
-                <span>Published</span>
-
-                <strong><?= (int) $publishedComments ?></strong>
-
-            </div>
-
-            <div class="stat-card archived-stat">
-
-                <span>Archived</span>
-
-                <strong><?= (int) $archivedComments ?></strong>
-
-            </div>
+            <strong><?= (int) $totalComments ?></strong>
 
         </div>
 
+        <div class="stat-card published-stat">
 
-        <!-- Search and Filter -->
-        <form method="GET" class="comments-filters">
+            <span>Published</span>
 
-            <input
-                type="text"
-                name="search"
-                placeholder="Search comments, users, or posts..."
-                value="<?= htmlspecialchars($search) ?>"
+            <strong><?= (int) $publishedComments ?></strong>
+
+        </div>
+
+        <div class="stat-card archived-stat">
+
+            <span>Archived</span>
+
+            <strong><?= (int) $archivedComments ?></strong>
+
+        </div>
+
+    </div>
+
+    <!-- Search and Filter -->
+    <form method="GET" class="comments-filters">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search comments, users, or posts..."
+            value="<?= htmlspecialchars($search) ?>"
+        >
+
+        <select name="status">
+
+            <option value="">All Statuses</option>
+
+            <option
+                value="published"
+                <?= $status === 'published' ? 'selected' : '' ?>
             >
+                Published
+            </option>
 
-            <select name="status">
+            <option
+                value="archived"
+                <?= $status === 'archived' ? 'selected' : '' ?>
+            >
+                Archived
+            </option>
 
-                <option value="">All Statuses</option>
+        </select>
 
-                <option
-                    value="published"
-                    <?= $status === 'published' ? 'selected' : '' ?>
-                >
-                    Published
-                </option>
+        <button type="submit" class="filter-btn">
+            Apply Filters
+        </button>
 
-                <option
-                    value="archived"
-                    <?= $status === 'archived' ? 'selected' : '' ?>
-                >
-                    Archived
-                </option>
+        <a href="comments.php" class="reset-btn">
+            Reset
+        </a>
 
-            </select>
+    </form>
 
-            <button type="submit" class="filter-btn">
-                Apply Filters
-            </button>
+    <!-- Comments List -->
+    <?php if (!empty($comments)): ?>
 
-            <a href="comments.php" class="reset-btn">
-                Reset
-            </a>
+        <div class="comments-list">
 
-        </form>
+            <?php foreach ($comments as $comment): ?>
 
+                <div class="admin-comment-card">
 
-        <!-- Comments List -->
-        <?php if (!empty($comments)): ?>
+                    <div class="admin-comment-top">
 
-            <div class="comments-list">
+                        <div class="comment-author">
 
-                <?php foreach ($comments as $comment): ?>
+                            <div class="comment-avatar">
 
-                    <div class="admin-comment-card">
-
-                        <div class="admin-comment-top">
-
-                            <div class="comment-author">
-
-                                <div class="comment-avatar">
-
-                                    <?= strtoupper(substr($comment['username'], 0, 1)) ?>
-
-                                </div>
-
-                                <div>
-
-                                    <h3>
-                                        <?= htmlspecialchars($comment['username']) ?>
-                                    </h3>
-
-                                    <span class="comment-date">
-                                        <?= htmlspecialchars($comment['created_at']) ?>
-                                    </span>
-
-                                </div>
+                                <?= strtoupper(substr($comment['username'], 0, 1)) ?>
 
                             </div>
 
+                            <div>
 
-                            <span class="comment-status status-<?= htmlspecialchars($comment['status']) ?>">
+                                <h3>
+                                    <?= htmlspecialchars($comment['username']) ?>
+                                </h3>
 
-                                <?= htmlspecialchars(ucfirst($comment['status'])) ?>
+                                <span class="comment-date">
+                                    <?= htmlspecialchars($comment['created_at']) ?>
+                                </span>
 
-                            </span>
-
-                        </div>
-
-
-                        <div class="admin-comment-content">
-
-                            <?= nl2br(htmlspecialchars($comment['content'])) ?>
+                            </div>
 
                         </div>
 
+                        <span class="comment-status status-<?= htmlspecialchars($comment['status']) ?>">
 
-                        <div class="comment-post">
+                            <?= htmlspecialchars(ucfirst($comment['status'])) ?>
 
-                            <span>Commented on:</span>
+                        </span>
 
-                            <a href="../posts/show.php?slug=<?= urlencode($comment['post_slug']) ?>">
+                    </div>
 
-                                <?= htmlspecialchars($comment['post_title']) ?>
+                    <div class="admin-comment-content">
 
-                            </a>
+                        <?= nl2br(htmlspecialchars($comment['content'])) ?>
 
-                        </div>
+                    </div>
 
+                    <div class="comment-post">
 
-                        <div class="admin-comment-actions">
+                        <span>Commented on:</span>
 
-                            <?php if ($comment['status'] === 'published'): ?>
+                        <a href="../posts/show.php?slug=<?= urlencode($comment['post_slug']) ?>">
 
-                                <form method="POST">
+                            <?= htmlspecialchars($comment['post_title']) ?>
 
-                                    <input type="hidden" name="comment_id" value="<?= (int) $comment['id'] ?>">
+                        </a>
 
-                                    <input type="hidden" name="action" value="archive">
+                    </div>
 
-                                    <button type="submit" class="archive-btn">
-                                        Archive
-                                    </button>
+                    <div class="admin-comment-actions">
 
-                                </form>
-
-                            <?php else: ?>
-
-                                <form method="POST">
-
-                                    <input type="hidden" name="comment_id" value="<?= (int) $comment['id'] ?>">
-
-                                    <input type="hidden" name="action" value="restore">
-
-                                    <button type="submit" class="restore-btn">
-                                        Restore
-                                    </button>
-
-                                </form>
-
-                            <?php endif; ?>
-
+                        <?php if ($comment['status'] === 'published'): ?>
 
                             <form method="POST">
 
-                                <input type="hidden" name="comment_id" value="<?= (int) $comment['id'] ?>">
+                                <input
+                                    type="hidden"
+                                    name="comment_id"
+                                    value="<?= (int) $comment['id'] ?>"
+                                >
 
-                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="action" value="archive">
 
-                                <button type="submit" class="delete-comment-btn">
-                                    Delete
+                                <button type="submit" class="archive-btn">
+                                    Archive
                                 </button>
 
                             </form>
 
-                        </div>
+                        <?php else: ?>
+
+                            <form method="POST">
+
+                                <input
+                                    type="hidden"
+                                    name="comment_id"
+                                    value="<?= (int) $comment['id'] ?>"
+                                >
+
+                                <input type="hidden" name="action" value="restore">
+
+                                <button type="submit" class="restore-btn">
+                                    Restore
+                                </button>
+
+                            </form>
+
+                        <?php endif; ?>
+
+                        <form method="POST">
+
+                            <input
+                                type="hidden"
+                                name="comment_id"
+                                value="<?= (int) $comment['id'] ?>"
+                            >
+
+                            <input type="hidden" name="action" value="delete">
+
+                            <button type="submit" class="delete-comment-btn">
+                                Delete
+                            </button>
+
+                        </form>
 
                     </div>
 
-                <?php endforeach; ?>
+                </div>
 
-            </div>
+            <?php endforeach; ?>
 
-        <?php else: ?>
+        </div>
 
-            <div class="empty-comments">
+    <?php else: ?>
 
-                <h2>No Comments Found</h2>
+        <div class="empty-comments">
 
-                <p>There are no comments matching your search.</p>
+            <h2>No Comments Found</h2>
 
-            </div>
+            <p>There are no comments matching your search.</p>
 
-        <?php endif; ?>
+        </div>
 
+    <?php endif; ?>
 
-        <p class="comments-footer">
-            Blog comment management
-        </p>
+    <p class="comments-footer">
+        Blog comment management
+    </p>
 
-    </main>
+</main>
 
-</body>
-
-</html>
+<?php require_once '../includes/admin-footer.php'; ?>

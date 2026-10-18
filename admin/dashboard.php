@@ -36,37 +36,13 @@ $publishedComments = $pdo->query("
     SELECT COUNT(*) FROM comments WHERE status = 'published'
 ")->fetchColumn();
 
+$pageTitle = 'Dashboard';
+$activePage = 'dashboard';
+$extraStyles = ['assets/css/admin-dashboard.css'];
+
+require_once '../includes/admin-header.php';
+
 ?>
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>BLG Admin Dashboard</title>
-
-    <link rel="stylesheet" href="../assets/css/admin.css">
-    <link rel="stylesheet" href="../assets/css/admin-dashboard.css">
-</head>
-<body>
-
-    <!-- Admin Navbar -->
-    <nav class="admin-navbar">
-
-        <h2 class="admin-logo">BLG Admin</h2>
-
-        <div class="navbar-links">
-
-            <a href="dashboard.php">Dashboard</a>
-
-            <a href="../index.php" class="home-btn">Home Page</a>
-
-            <a href="../auth/logout.php" class="logout-btn">Logout</a>
-
-        </div>
-
-    </nav>
 
     <main class="admin-container">
 
@@ -229,12 +205,4 @@ $publishedComments = $pdo->query("
 
         </section>
 
-        <footer class="dashboard-footer">
-            BLG Admin Panel &copy; <?= date('Y') ?>
-            <span>Built to manage your blog.</span>
-        </footer>
-
-    </main>
-
-</body>
-</html>
+<?php require_once '../includes/admin-footer.php'; ?>
