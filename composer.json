@@ -1,5 +1,7 @@
 {
     "require": {
-        "phpmailer/phpmailer": "^7.2"
+        "phpmailer/phpmailer": "^7.2",
+        "fakerphp/faker": "^1.24",
+        "nicoverbruggen/image-generator": "^4.1"
     }
 }
