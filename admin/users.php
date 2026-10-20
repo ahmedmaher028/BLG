@@ -41,12 +41,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Get all users
-$sql = "SELECT id, username, email, role, status, created_at
-        FROM users
-        ORDER BY created_at DESC";
+// Search users
+$search = trim($_GET['search'] ?? '');
 
-$stmt = $pdo->query($sql);
+// Get users
+$sql = "SELECT id, username, email, role, status, created_at
+        FROM users";
+
+if ($search !== '') {
+    $sql .= " WHERE username LIKE :search
+              OR email LIKE :search";
+}
+
+$sql .= " ORDER BY created_at DESC";
+
+$stmt = $pdo->prepare($sql);
+
+if ($search !== '') {
+    $stmt->execute([
+        'search' => "%$search%"
+    ]);
+} else {
+    $stmt->execute();
+}
 
 $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -74,7 +91,9 @@ require_once '../includes/admin-header.php';
 
         <div class="users-count">
 
-            <span>Total Users</span>
+            <span>
+                <?= $search !== '' ? 'Matching Users' : 'Total Users' ?>
+            </span>
 
             <strong><?= count($users) ?></strong>
 
@@ -100,6 +119,25 @@ require_once '../includes/admin-header.php';
         </p>
 
     <?php endif; ?>
+
+
+    <!-- Search Users -->
+    <form method="GET" action="" class="users-search">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search by username or email..."
+            value="<?= htmlspecialchars($search) ?>"
+        >
+
+        <button type="submit">Search</button>
+
+        <?php if ($search !== ''): ?>
+            <a href="users.php">Clear</a>
+        <?php endif; ?>
+
+    </form>
 
 
     <!-- Users Table -->
@@ -214,7 +252,7 @@ require_once '../includes/admin-header.php';
 
                     <tr>
                         <td colspan="6" class="empty-users">
-                            No users found.
+                            <?= $search !== '' ? 'No matching users found.' : 'No users found.' ?>
                         </td>
                     </tr>
 
@@ -227,7 +265,7 @@ require_once '../includes/admin-header.php';
     </div>
 
     <p class="users-footer">
-        User account management
+        <?= $search !== '' ? 'Search results: ' . count($users) . ' matching users.' : 'User account management' ?>
     </p>
 
 </main>

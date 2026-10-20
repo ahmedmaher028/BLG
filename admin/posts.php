@@ -6,14 +6,32 @@ require_once '../config/database.php';
 
 require_admin();
 
-// Get all posts
+// Search posts
+$search = trim($_GET['search'] ?? '');
+
+// Get posts
 $sql = "SELECT posts.*, users.username, categories.name AS category_name
         FROM posts
         JOIN users ON posts.user_id = users.id
-        LEFT JOIN categories ON posts.category_id = categories.id
-        ORDER BY posts.created_at DESC";
+        LEFT JOIN categories ON posts.category_id = categories.id";
 
-$stmt = $pdo->query($sql);
+if ($search !== '') {
+    $sql .= " WHERE posts.title LIKE :search
+              OR users.username LIKE :search
+              OR categories.name LIKE :search";
+}
+
+$sql .= " ORDER BY posts.created_at DESC";
+
+$stmt = $pdo->prepare($sql);
+
+if ($search !== '') {
+    $stmt->execute([
+        'search' => "%$search%"
+    ]);
+} else {
+    $stmt->execute();
+}
 
 $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -41,13 +59,34 @@ require_once '../includes/admin-header.php';
 
         <div class="posts-count">
 
-            <span>Total Posts</span>
+            <span>
+                <?= $search !== '' ? 'Matching Posts' : 'Total Posts' ?>
+            </span>
 
             <strong><?= count($posts) ?></strong>
 
         </div>
 
     </div>
+
+
+    <!-- Search Posts -->
+    <form method="GET" action="" class="posts-search">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search by title, author, or category..."
+            value="<?= htmlspecialchars($search) ?>"
+        >
+
+        <button type="submit">Search</button>
+
+        <?php if ($search !== ''): ?>
+            <a href="posts.php">Clear</a>
+        <?php endif; ?>
+
+    </form>
 
 
     <!-- Posts List -->
@@ -155,9 +194,13 @@ require_once '../includes/admin-header.php';
 
         <div class="empty-posts">
 
-            <h2>No Posts Found</h2>
+            <h2><?= $search !== '' ? 'No Matching Posts' : 'No Posts Found' ?></h2>
 
-            <p>There are no blog posts in the system yet.</p>
+            <p>
+                <?= $search !== ''
+                    ? 'No posts match your search. Try another keyword.'
+                    : 'There are no blog posts in the system yet.' ?>
+            </p>
 
         </div>
 
@@ -165,7 +208,9 @@ require_once '../includes/admin-header.php';
 
 
     <p class="posts-footer">
-        Blog content management
+        <?= $search !== ''
+            ? 'Search results: ' . count($posts) . ' matching posts.'
+            : 'Blog content management' ?>
     </p>
 
 </main>
